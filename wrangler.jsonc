@@ -14,5 +14,7 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
   },
+  // Täglich 02:30 UTC: am Vortag geänderte Seiten per IndexNow melden (worker/indexnow.js)
+  "triggers": { "crons": ["30 2 * * *"] },
   "observability": { "enabled": true }
 }

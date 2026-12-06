@@ -1,7 +1,17 @@
 # derarbeitszeitrechner.de
 
-Kostenloser Arbeitszeit- und Stundenrechner mit den Unterseiten Stundenlohnrechner, Brutto-Netto-Rechner und Industrieminuten-Rechner. Läuft komplett im Browser
-(keine Server-Datenbank, kein Konto), ausgeliefert über einen Cloudflare Worker mit Static Assets.
+**Live: [derarbeitszeitrechner.de](https://derarbeitszeitrechner.de/)** – kostenlose Rechner für Arbeitszeit, Lohn und Gehalt. Ohne Anmeldung, ohne Werbung, ohne Tracking.
+
+| Rechner | Was er kann |
+| --- | --- |
+| [Arbeitszeitrechner](https://derarbeitszeitrechner.de/) | Arbeitsstunden mit Pausen für Tag, Woche und Monat, Überstundenkonto, Excel-Export |
+| [Stundenlohnrechner](https://derarbeitszeitrechner.de/stundenlohnrechner) | Monatsgehalt ⇄ Stundenlohn, Mindestlohn-Check, Netto-Schätzung |
+| [Brutto-Netto-Rechner](https://derarbeitszeitrechner.de/brutto-netto-rechner) | Nettogehalt nach dem Programmablaufplan des Bundesfinanzministeriums |
+| [Mindestlohn-Rechner](https://derarbeitszeitrechner.de/mindestlohn-rechner) | Mindestlohn pro Monat brutto und netto, Gehalts-Check, Stunden im Minijob |
+| [Industrieminuten-Rechner](https://derarbeitszeitrechner.de/industrieminuten-rechner) | Stunden und Minuten ⇄ Industriezeit |
+| [Monatsstunden-Rechner](https://derarbeitszeitrechner.de/monatsstunden-rechner) | Wochenstunden ⇄ Monatsstunden, Soll-Stunden je Kalendermonat |
+
+Läuft komplett im Browser (keine Server-Datenbank, kein Konto), ausgeliefert über einen Cloudflare Worker mit Static Assets.
 
 ## Aufbau
 
@@ -22,8 +32,10 @@ Kostenloser Arbeitszeit- und Stundenrechner mit den Unterseiten Stundenlohnrechn
 | `src/mindestlohn-rechner.html`, `src/js/mindestlohn.js`, `src/faq-mindestlohn.mjs`, `src/mindestlohn-data.mjs` | Unterseite `/mindestlohn-rechner`: Mindestlohn pro Monat brutto und netto, Gehalts-Check, Stunden im Minijob. Der Build nimmt automatisch den nächsten bekannten Mindestlohn aus `config.js` als Schwerpunkt (ab 2027: 14,60 €) und prüft beim Bauen, dass `config.js`, die Historie und die Minijob-Formel (× 130 ÷ 3, aufgerundet) zusammenpassen |
 | `scripts/build.mjs` | Build ohne Abhängigkeiten → `public/` (vorgerendert, CSS inline, Assets mit Hash). Kopf, Fußzeile, Rechner-Navigation und die Karten „Weitere Rechner“ aller Seiten kommen aus der Liste `TOOLS` (Reihenfolge = Priorität: die ersten vier stehen als Schnellzugriff im Kopf, das Menü „Alle Rechner“ – `src/js/nav.js` – zeigt alle); Inhaltsverzeichnis (aus den H2 der Vorlage) und strukturierte Daten (`pageGraph`) entstehen ebenfalls im Build, der Title (≤ 60) und Description (≤ 155 Zeichen) prüft |
 | `worker/index.js` | Weiterleitungen (www, derstundenrechner.de und Kurz-Adressen wie `/industrieminuten` → 301), Sicherheits- und Cache-Header |
+| `worker/indexnow.js` | IndexNow (Bing u. a.): Ein täglicher Cron (02:30 UTC, `wrangler.jsonc`) meldet die Seiten, deren `<lastmod>` in der Sitemap auf den Vortag fällt – also jeden Deploy-Tag genau einmal. Der Schlüssel ist öffentlich und wird vom Worker unter `/<Schlüssel>.txt` ausgeliefert. Ergebnis steht im Worker-Log („IndexNow: …“) |
 | `test/core.test.js` | Die 12 Abnahme-Testfälle plus Randfälle, dazu die Testfälle des Stundenlohnrechners |
 | `test/netto.test.js` | Amtliche Prüftabellen des BMF (2026 und Entwurf 2027, je 516 Werte) und von Hand nachgerechnete Beiträge |
+| `test/worker.test.js` | Worker: Weiterleitungen, Sicherheits-Header, IndexNow-Schlüsseldatei und die Cron-Meldung (mit nachgestelltem Netzwerk) |
 
 ## Entwickeln
 
