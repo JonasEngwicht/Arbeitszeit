@@ -12,6 +12,10 @@ const ALIASES = {
   '/industrieminuten': '/industrieminuten-rechner',
   '/industrieminutenrechner': '/industrieminuten-rechner',
   '/industriezeit': '/industrieminuten-rechner',
+  '/monatsstunden': '/monatsstunden-rechner',
+  '/monatsstundenrechner': '/monatsstunden-rechner',
+  '/wochenstunden-rechner': '/monatsstunden-rechner',
+  '/wochenstunden': '/monatsstunden-rechner',
   '/arbeitszeitrechner': '/',
   '/stundenrechner': '/',
 };

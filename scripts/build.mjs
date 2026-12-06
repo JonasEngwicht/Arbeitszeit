@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   calcDay, formatHM, formatDecimal, formatEuro, weeklyToMonthly, toIso, parseIso, MONTHS,
   salaryToHourly, salaryInfo, wageInfo, minijobMaxHours, wageCents,
+  monthHoursInfo, monthlyToWeeklyHours, monthTarget,
 } from '../src/js/core.js';
 import { LAW, STATES } from '../src/js/config.js';
 import { netSalary, grossForNet, TAX_YEARS, taxYears, taxYearFor, MIDIJOB_MAX } from '../src/js/netto.js';
@@ -14,6 +15,7 @@ import { FAQ } from '../src/faq.mjs';
 import { faqStundenlohn } from '../src/faq-stundenlohn.mjs';
 import { faqBruttoNetto } from '../src/faq-brutto-netto.mjs';
 import { faqIndustrie } from '../src/faq-industrie.mjs';
+import { faqMonat } from '../src/faq-monat.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (p) => join(root, 'src', p);
@@ -69,8 +71,9 @@ const jsonldString = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
 const faqHtml = renderFaq(FAQ);
 
 /* ---------- Gemeinsame Bausteine aller Seiten ---------- */
-const year = new Date().getFullYear();
-const today = toIso(new Date());
+// Datum in deutscher Zeit, auch wenn der Build-Server in UTC läuft
+const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const year = Number(today.slice(0, 4));
 // Rechner-Seiten: Reihenfolge = Reihenfolge in Navigation und Fußzeile
 const ic = (d) => `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const TOOLS = [
@@ -78,6 +81,7 @@ const TOOLS = [
   { path: '/stundenlohnrechner', label: 'Stundenlohnrechner', desc: 'Monatsgehalt in Stundenlohn umrechnen und zurück – mit Mindestlohn-Check und Netto-Schätzung.', icon: ic('<path d="M17 7a6 6 0 1 0 0 10"/><path d="M5 10h8M5 14h8"/>') },
   { path: '/brutto-netto-rechner', label: 'Brutto-Netto-Rechner', desc: 'Nettogehalt aus Monatsgehalt oder Stundenlohn – mit Steuerklasse, Bundesland und allen Abzügen.', icon: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>') },
   { path: '/industrieminuten-rechner', label: 'Industrieminuten-Rechner', desc: 'Stunden und Minuten in Industriezeit umrechnen und zurück – mit Formel und Tabelle.', icon: ic('<path d="M4 20V10l5 3V10l5 3V5h6v15z"/>') },
+  { path: '/monatsstunden-rechner', label: 'Monatsstunden-Rechner', desc: 'Wochenstunden in Monatsstunden umrechnen und zurück – mit Tabelle und Soll-Stunden je Kalendermonat.', icon: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>') },
 ];
 const otherTools = (current) => TOOLS.filter((t) => t.path !== current);
 const brandSvg = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="currentColor"/><circle cx="16" cy="16" r="9" fill="none" stroke="#fff" stroke-width="2.5"/><path d="M16 10.5V16l3.5 2.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>';
@@ -483,6 +487,105 @@ const indPage = fill(indTpl, {
 });
 writeFileSync(join(out, 'industrieminuten-rechner.html'), indPage);
 
+/* ---------- Monatsstunden-Rechner ---------- */
+const hDec = (v) => v.toFixed(2).replace('.', ',');
+const hTrim = (v) => hDec(v).replace(/,?0+$/, '');
+const thousands = (v) => hTrim(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const mEx = monthHoursInfo(40);
+const mText = (w) => { const i = monthHoursInfo(w); return `${hDec(i.monthly)} Stunden (${formatHM(i.monthlyMinutes)} h)`; };
+let hoursRows = '';
+for (let w = 10; w <= 48; w += 0.5) {
+  const i = monthHoursInfo(w);
+  hoursRows += `<tr id="std-${String(w).replace('.', '-')}"><td>${hTrim(w)} h</td><td>${hDec(i.monthly)} h</td><td>${formatHM(i.monthlyMinutes)}</td><td>${thousands(i.yearly)} h</td></tr>`;
+}
+const answerList = [40, 39, 38.5, 38, 37.5, 37, 36, 35, 32, 30, 28, 25, 24, 20, 18, 15, 12, 10]
+  .map((w) => `<li><strong>${hTrim(w)} Stunden pro Woche</strong> sind ${mText(w)} im Monat.</li>`).join('\n');
+const factorRows = [20, 25, 30, 35, 37.5, 38.5, 39, 40]
+  .map((w) => { const i = monthHoursInfo(w); return `<tr><td>${hTrim(w)} h</td><td>${hDec(i.monthly)} h</td><td>${hDec(i.factor433)} h</td><td>${hDec(i.factor435)} h</td></tr>`; }).join('');
+// Jahrestabelle: ab November schon das Folgejahr
+const buildMonth = Number(today.slice(5, 7));
+const calYear = buildMonth >= 11 ? year + 1 : year;
+let yearRows = '';
+let sumDays = 0;
+for (let m = 1; m <= 12; m++) {
+  const t = monthTarget({ year: calYear, month: m, weeklyHours: 40 });
+  sumDays += t.workdays;
+  yearRows += `<tr><td>${MONTHS[m - 1]}</td><td>${t.workdays}</td>${[40, 35, 30, 20].map((w) => `<td>${hTrim((t.workdays * w) / 5)}</td>`).join('')}</tr>`;
+}
+yearRows += `<tr class="bn-sum"><td>Jahr ${calYear}</td><td>${sumDays}</td>${[40, 35, 30, 20].map((w) => `<td>${thousands((sumDays * w) / 5)}</td>`).join('')}</tr>`;
+const calNow = monthTarget({ year, month: buildMonth, weeklyHours: 40 });
+const monatValues = {
+  m: mText,
+  y: (w) => thousands(monthHoursInfo(w).yearly),
+  f433: (w) => hDec(monthHoursInfo(w).factor433),
+  f435: (w) => hDec(monthHoursInfo(w).factor435),
+  exMonth: `${MONTHS[buildMonth - 1]} ${year}`, exWorkdays: String(calNow.workdays), exHours: hTrim(calNow.hours),
+  minijob: lohnValues.minijob, minWage: lohnValues.minWage, minijobHours: lohnValues.minijobHours, minijobHoursWeek: lohnValues.minijobHoursWeek,
+};
+const faqMon = faqMonat(monatValues);
+const monTitle = 'Monatsstunden-Rechner: Wochenstunden in Monat umrechnen';
+const monDescription = `Wochenstunden in Monatsstunden umrechnen: 40 Stunden pro Woche sind ${hDec(mEx.monthly)} Stunden im Monat. Rechner, Formel und Tabelle von 10 bis 48 Stunden.`;
+checkMeta(monTitle, monDescription);
+const monTpl = readFileSync(src('monatsstunden-rechner.html'), 'utf8');
+const dayDe = (iso) => { const d = parseIso(iso); return `${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
+const monPage = fill(monTpl, {
+  URL: site.url,
+  ASSETS: assetsPath,
+  CSS: css,
+  HEAD_COMMON: headCommon,
+  HEADER: header('/monatsstunden-rechner'),
+  FOOTER: footer('kostenloser Monatsstunden-Rechner'),
+  TOC: tocFor(monTpl.replace(/\{\{CAL_YEAR\}\}/g, String(calYear))),
+  TOOL_CARDS: toolCards('/monatsstunden-rechner'),
+  ABOUT: about('Die Umrechnung und die Feiertage je Bundesland laufen über denselben automatisch getesteten Rechenkern wie der Arbeitszeitrechner.'),
+  JSONLD: jsonldString(pageGraph({
+    path: '/monatsstunden-rechner',
+    title: monTitle,
+    description: monDescription,
+    faq: faqMon,
+    crumb: 'Monatsstunden-Rechner',
+    app: {
+      name: 'Monatsstunden-Rechner',
+      description: monDescription,
+      applicationCategory: 'UtilitiesApplication',
+      featureList: 'Wochenstunden in Monatsstunden umrechnen, Monatsstunden in Wochenstunden umrechnen, Soll-Stunden je Kalendermonat mit Feiertagen nach Bundesland, Tabelle 10 bis 48 Wochenstunden, Arbeitstage je Monat',
+    },
+  })),
+  TITLE: esc(monTitle),
+  DESCRIPTION: esc(monDescription),
+  STAND: site.stand,
+  FAQ_HTML: renderFaq(faqMon),
+  EX_MONTHLY: hDec(mEx.monthly),
+  EX_MONTHLY_HM: formatHM(mEx.monthlyMinutes),
+  EX_YEARLY: thousands(mEx.yearly),
+  EX_DAILY: hTrim(mEx.daily),
+  EX_433: hDec(mEx.factor433),
+  EX_435: hDec(mEx.factor435),
+  EX_BACK: hDec(monthlyToWeeklyHours(130)),
+  EX_BACK_DAY: hTrim(monthlyToWeeklyHours(130) / 5),
+  MONTH_OPTIONS: MONTHS.map((n, i) => `<option value="${i + 1}"${i + 1 === buildMonth ? ' selected' : ''}>${n}</option>`).join(''),
+  YEAR_OPTIONS: [year - 1, year, year + 1, year + 2].map((y) => `<option value="${y}"${y === year ? ' selected' : ''}>${y}</option>`).join(''),
+  STATE_OPTIONS: Object.entries(STATES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join(''),
+  CAL_MONTH: `${MONTHS[buildMonth - 1]} ${year}`,
+  CAL_HOURS: hDec(calNow.hours),
+  CAL_HM: formatHM(calNow.minutes),
+  CAL_WORKDAYS: String(calNow.workdays),
+  CAL_HOLIDAYS: String(calNow.holidays.length),
+  CAL_LIST: calNow.holidays.map((h) => `<li class="note info">${esc(h.name)} am ${dayDe(h.iso)} fällt auf einen Arbeitstag und ist abgezogen.</li>`).join(''),
+  ANSWER_LIST: answerList,
+  HOURS_TABLE: hoursRows,
+  FACTOR_TABLE: factorRows,
+  CAL_YEAR: String(calYear),
+  YEAR_TABLE: yearRows,
+  CAL_AVG: hDec((sumDays * 8) / 12),
+  PT20: hDec(monthHoursInfo(20).monthly),
+  PT25: hDec(monthHoursInfo(25).monthly),
+  PT30: hDec(monthHoursInfo(30).monthly),
+  MINWAGE: euro(minWage.cur.value),
+  MINWAGE_MONTH: euro(mw.monthly),
+});
+writeFileSync(join(out, 'monatsstunden-rechner.html'), monPage);
+
 /* ---------- Unterseiten ---------- */
 function page({ title, description, body, robots = 'index,follow', path }) {
   return `<!doctype html>
@@ -543,10 +646,7 @@ writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /impr
 const lastmod = today;
 writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>${site.url}/</loc><lastmod>${lastmod}</lastmod></url>
-<url><loc>${site.url}/stundenlohnrechner</loc><lastmod>${lastmod}</lastmod></url>
-<url><loc>${site.url}/brutto-netto-rechner</loc><lastmod>${lastmod}</lastmod></url>
-<url><loc>${site.url}/industrieminuten-rechner</loc><lastmod>${lastmod}</lastmod></url>
+${TOOLS.map((t) => `<url><loc>${site.url}${t.path}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n')}
 <url><loc>${site.url}/datenschutz</loc></url>
 <url><loc>${site.url}/kontakt</loc></url>
 </urlset>
@@ -555,7 +655,7 @@ writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 /* ---------- Service Worker (offline) ---------- */
 const precache = [...TOOLS.map((t) => t.path), ...jsFiles.map((f) => `${assetsPath}/${f}`), '/favicon.svg', '/icon-192.png', '/site.webmanifest'];
 writeFileSync(join(out, 'sw.js'), `// automatisch erzeugt von scripts/build.mjs
-const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).digest('hex').slice(0, 8)}';
+const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).update(monPage).digest('hex').slice(0, 8)}';
 const PRECACHE = ${JSON.stringify(precache)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
