@@ -261,6 +261,21 @@ let salaryRows = '';
 for (let g = 1500; g <= 6000; g += 250) {
   salaryRows += `<tr><td>${euroShort(g)}</td>${[40, 35, 30, 20].map((h) => `<td>${euro(salaryToHourly(g, h))}</td>`).join('')}</tr>`;
 }
+// Tabelle „Stundenlohn brutto → Monat brutto → netto“: Mindestlohn, danach ganze Euro bis 40 €
+const netRates = [minWage.cur.value];
+for (let r = Math.floor(minWage.cur.value) + 1; r <= 40; r++) netRates.push(r);
+const netRow = (rate) => {
+  const gross = hourlyToSalary(rate, 40);
+  const n = net(gross);
+  if (n.zone !== 'regular') throw new Error(`Netto-Tabelle: ${rate} €/h liegt nicht im normalen Bereich`);
+  return { rate, gross, net: n.net, netHour: Math.round(n.net / monthHours(40)), share: n.net / Math.round(gross * 100) };
+};
+const netTable = netRates.map(netRow);
+const netRateLabel = (r) => (Number.isInteger(r) ? `${r} €` : euro(r));
+const netRowsHtml = netTable.map((x) => `<tr id="netto-${Number.isInteger(x.rate) ? x.rate : x.rate.toFixed(2).replace('.', '-')}"><td>${netRateLabel(x.rate)}</td><td>${euro(x.gross)}</td><td>${cents(x.net)}</td><td>${cents(x.netHour)}</td></tr>`).join('');
+const netAt = (r) => netTable.find((x) => x.rate === r);
+const sharePct = (x) => `rund ${Math.round(x.share * 100)} %`;
+const netExamples = [15, 20, 25, 30].filter((r) => netAt(r)).map((r) => `${r} € Stundenlohn brutto sind ${cents(netAt(r).netHour)} netto pro Stunde`).join(', ');
 const lohnTitle = `Stundenlohnrechner ${year} – brutto & netto berechnen`;
 const lohnDescription = 'Stundenlohn berechnen: Gehalt in Stundenlohn umrechnen und zurück, brutto und netto. Mit Formel, Tabelle und Mindestlohn-Check. Kostenlos, ohne Anmeldung.';
 checkMeta(lohnTitle, lohnDescription);
@@ -274,7 +289,7 @@ const lohnJsonld = pageGraph({
     name: 'Stundenlohnrechner',
     description: lohnDescription,
     applicationCategory: 'FinanceApplication',
-    featureList: 'Monatsgehalt oder Jahresgehalt in Stundenlohn umrechnen, Stundenlohn in Monatslohn und Jahreslohn umrechnen, Mindestlohn-Prüfung, Minijob-Prüfung, Netto-Schätzung, Tabelle Gehalt in Stundenlohn',
+    featureList: 'Monatsgehalt oder Jahresgehalt in Stundenlohn umrechnen, Stundenlohn in Monatslohn und Jahreslohn umrechnen, Mindestlohn-Prüfung, Minijob-Prüfung, Netto-Schätzung, Tabelle Gehalt in Stundenlohn, Tabelle Stundenlohn brutto in netto',
   },
 });
 const lohnTpl = readFileSync(src('stundenlohnrechner.html'), 'utf8');
@@ -285,7 +300,7 @@ const lohnPage = fill(lohnTpl, {
   HEAD_COMMON: headCommon,
   HEADER: header('/stundenlohnrechner'),
   FOOTER: footer('kostenloser Stundenlohnrechner'),
-  TOC: tocFor(lohnTpl),
+  TOC: tocFor(lohnTpl.replace(/\{\{TAX_YEAR\}\}/g, String(taxYear))),
   TOOL_CARDS: toolCards('/stundenlohnrechner'),
   ABOUT: about('Mindestlohn und Minijob-Grenze sind mit Gültigkeitsdatum hinterlegt und schalten zum Stichtag automatisch um; die Netto-Schätzung nutzt den Rechenkern des Brutto-Netto-Rechners.'),
   JSONLD: jsonldString(lohnJsonld),
@@ -295,6 +310,10 @@ const lohnPage = fill(lohnTpl, {
   STAND: site.stand,
   FAQ_HTML: renderFaq(faqLohn),
   SALARY_TABLE: salaryRows,
+  NET_TABLE: netRowsHtml,
+  NET_EXAMPLES: `Beispiele: ${netExamples}.`,
+  NET_SHARE_LOW: sharePct(netTable[0]),
+  NET_SHARE_HIGH: sharePct(netTable[netTable.length - 1]),
   EX_SALARY_RAW: '3000',
   EX_SALARY: euro(ex.monthly),
   EX_SALARY_SHORT: '3.000',
