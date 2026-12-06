@@ -82,8 +82,8 @@ const TOOLS = [
   { path: '/', label: 'Arbeitszeitrechner', desc: 'Arbeitsstunden mit Pausen für Tag, Woche und Monat berechnen – mit Überstundenkonto und Excel-Export.', icon: ic('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>') },
   { path: '/stundenlohnrechner', label: 'Stundenlohnrechner', desc: 'Monatsgehalt in Stundenlohn umrechnen und zurück – mit Mindestlohn-Check und Netto-Schätzung.', icon: ic('<path d="M17 7a6 6 0 1 0 0 10"/><path d="M5 10h8M5 14h8"/>') },
   { path: '/brutto-netto-rechner', label: 'Brutto-Netto-Rechner', desc: 'Nettogehalt aus Monatsgehalt oder Stundenlohn – mit Steuerklasse, Bundesland und allen Abzügen.', icon: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>') },
-  { path: '/industrieminuten-rechner', label: 'Industrieminuten-Rechner', desc: 'Stunden und Minuten in Industriezeit umrechnen und zurück – mit Formel und Tabelle.', icon: ic('<path d="M4 20V10l5 3V10l5 3V5h6v15z"/>') },
   { path: '/mindestlohn-rechner', label: 'Mindestlohn-Rechner', desc: 'Mindestlohn pro Monat brutto und netto, Gehalt prüfen und Stunden im Minijob berechnen.', icon: ic('<path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/>') },
+  { path: '/industrieminuten-rechner', label: 'Industrieminuten-Rechner', desc: 'Stunden und Minuten in Industriezeit umrechnen und zurück – mit Formel und Tabelle.', icon: ic('<path d="M4 20V10l5 3V10l5 3V5h6v15z"/>') },
   { path: '/monatsstunden-rechner', label: 'Monatsstunden-Rechner', desc: 'Wochenstunden in Monatsstunden umrechnen und zurück – mit Tabelle und Soll-Stunden je Kalendermonat.', icon: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>') },
 ];
 const otherTools = (current) => TOOLS.filter((t) => t.path !== current);
@@ -96,20 +96,38 @@ const headCommon = `<meta name="theme-color" content="#0b5cad" media="(prefers-c
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/site.webmanifest">`;
 const brand = `<a class="brand" href="/" aria-label="derarbeitszeitrechner.de – Startseite">${brandSvg}<span>derarbeitszeitrechner<span class="tld">.de</span></span></a>`;
-// Kopf aller Seiten: Marke und darunter die Rechner-Navigation (aktuelle Seite markiert)
-const header = (current) => `<header class="top">
+// Kopf aller Seiten: Marke, Menü „Alle Rechner“ und darunter die wichtigsten Rechner als Schnellzugriff.
+// Die Schnellzugriff-Zeile zeigt immer genau NAV_PILLS Rechner: die ersten aus TOOLS, wobei die aktuelle
+// Seite den letzten Platz bekommt, falls sie nicht dabei ist. So passt die Zeile am Desktop ohne Scrollen,
+// egal wie viele Rechner dazukommen. Das Menü listet immer alle. Reihenfolge in TOOLS = Priorität.
+const NAV_PILLS = 4;
+const navIcon = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>';
+const chevIcon = '<svg class="chev" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+const header = (current) => {
+  const cur = (t) => (t.path === current ? ' aria-current="page"' : '');
+  const top = TOOLS.slice(0, NAV_PILLS);
+  const pills = top.some((t) => t.path === current) || !TOOLS.some((t) => t.path === current)
+    ? top
+    : [...top.slice(0, NAV_PILLS - 1), TOOLS.find((t) => t.path === current)];
+  return `<header class="top">
   <div class="wrap top-in">
     ${brand}
-    <nav class="topnav" aria-label="Rechner">${TOOLS.map((t) => `<a href="${t.path}"${t.path === current ? ' aria-current="page"' : ''}>${t.label}</a>`).join('')}</nav>
+    <details class="allnav">
+      <summary aria-label="Menü: Alle Rechner">${navIcon}<span class="an-long">Alle Rechner</span><span class="an-short">Menü</span>${chevIcon}</summary>
+      <nav class="allnav-panel" aria-label="Alle Rechner">${TOOLS.map((t) => `<a href="${t.path}"${cur(t)}>${t.icon}<span>${t.label}</span></a>`).join('')}</nav>
+    </details>
+    <nav class="topnav" aria-label="Schnellzugriff">${pills.map((t) => `<a href="${t.path}"${cur(t)}>${t.label}</a>`).join('')}</nav>
   </div>
-</header>`;
+</header>
+<script type="module" src="${assetsPath}/nav.js"></script>`;
+};
 const footer = (tagline) => `<footer class="foot">
   <div class="wrap foot-in">
     <div class="foot-brand">
       ${brand}
       <p>Kostenlose Rechner für Arbeitszeit, Lohn und Gehalt. Ohne Anmeldung, ohne Werbung, ohne Tracking – deine Eingaben bleiben auf deinem Gerät.</p>
     </div>
-    <nav aria-label="Alle Rechner"><p class="foot-h">Rechner</p>${TOOLS.map((t) => `<a href="${t.path}">${t.label}</a>`).join('')}</nav>
+    <nav aria-label="Rechner"><p class="foot-h">Rechner</p>${TOOLS.map((t) => `<a href="${t.path}">${t.label}</a>`).join('')}</nav>
     <nav aria-label="Rechtliches"><p class="foot-h">Rechtliches</p><a href="/impressum">Impressum</a><a href="/datenschutz">Datenschutz</a><a href="/kontakt">Kontakt</a></nav>
     <p class="foot-copy">© ${year} derarbeitszeitrechner.de${tagline ? ` – ${tagline}` : ''}</p>
   </div>
