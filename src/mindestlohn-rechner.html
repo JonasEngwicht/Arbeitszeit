@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{URL}}/mindestlohn-rechner">
+{{HEAD_COMMON}}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="derarbeitszeitrechner.de">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="{{URL}}/mindestlohn-rechner">
+<meta property="og:image" content="{{URL}}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="modulepreload" href="{{ASSETS}}/core.js">
+<link rel="modulepreload" href="{{ASSETS}}/config.js">
+<link rel="modulepreload" href="{{ASSETS}}/netto.js">
+<style>{{CSS}}</style>
+<script type="application/ld+json">{{JSONLD}}</script>
+</head>
+<body>
+<a class="skip" href="#rechner">Zum Rechner springen</a>
+{{HEADER}}
+
+<main id="main">
+<section class="hero" id="rechner" aria-labelledby="h1">
+  <div class="wrap">
+    <h1 id="h1">Mindestlohn-Rechner {{YEAR}}</h1>
+    <p class="sub">Mindestlohn pro Monat brutto und netto berechnen, Gehalt prüfen und Stunden im Minijob ermitteln – kostenlos und ohne Anmeldung</p>
+
+    <div class="card calc money">
+      <div class="panel" id="month">
+        <h2 class="h-small">Mindestlohn im Monat berechnen</h2>
+        <div class="times three">
+          <div class="field">
+            <label for="p-hours">Stunden pro Woche</label>
+            <input id="p-hours" class="in in-time" type="text" inputmode="decimal" autocomplete="off" value="40">
+          </div>
+          <div class="field">
+            <label for="y-year">Jahr</label>
+            <select id="y-year" class="in in-sel">{{YEAR_OPTIONS}}</select>
+          </div>
+          <div class="field">
+            <label for="p-class">Steuerklasse</label>
+            <select id="p-class" class="in in-sel"><option value="1" selected>I</option><option value="2">II</option><option value="3">III</option><option value="4">IV</option><option value="5">V</option><option value="6">VI</option></select>
+          </div>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="res-main">
+            <div>
+              <div class="res-label" id="p-label">Mindestlohn {{YEAR}} im Monat (brutto)</div>
+              <div class="res-big"><span id="p-out">{{MONTH40}}</span></div>
+              <div class="res-dec" id="p-detail">{{RATE}} × 40 Stunden × 13 ÷ 3</div>
+            </div>
+            <button type="button" class="btn-ghost copy" id="p-copy" aria-label="Monatslohn kopieren">Kopieren</button>
+          </div>
+          <dl class="res-facts">
+            <div><dt>Pro Stunde</dt><dd id="p-rate">{{RATE}}</dd></div>
+            <div><dt>Netto im Monat</dt><dd id="p-net">ca. {{NET40}}</dd></div>
+            <div><dt>Brutto im Jahr</dt><dd id="p-year">{{YEAR40}}</dd></div>
+            <div><dt>Stunden im Monat</dt><dd id="p-mh">173,33 h</dd></div>
+          </dl>
+          <ul class="notes" id="p-notes">{{PRE_NOTES}}</ul>
+        </div>
+        <p class="hint">Netto ohne Kinder und ohne Kirchensteuer. Genauer rechnest du im <a href="/brutto-netto-rechner">Brutto-Netto-Rechner</a>.</p>
+      </div>
+
+      <div class="panel" id="check">
+        <h2 class="h-small">Liegt mein Gehalt über dem Mindestlohn?</h2>
+        <div class="times">
+          <div class="field">
+            <label for="c-amount">Monatsgehalt brutto (€)</label>
+            <input id="c-amount" class="in in-time" type="text" inputmode="decimal" autocomplete="off" value="{{CHECK_RAW}}">
+          </div>
+          <div class="field">
+            <label for="c-hours">Stunden pro Woche</label>
+            <input id="c-hours" class="in in-time" type="text" inputmode="decimal" autocomplete="off" value="40">
+          </div>
+        </div>
+        <p class="net-out" id="c-out" aria-live="polite">{{CHECK_OUT}}</p>
+        <ul class="notes plain" id="c-notes">{{CHECK_NOTES}}</ul>
+      </div>
+
+      <div class="panel" id="minijob">
+        <h2 class="h-small">Minijob: Wie viele Stunden sind möglich?</h2>
+        <div class="conv">
+          <div class="field">
+            <label for="j-rate">Stundenlohn brutto (€)</label>
+            <input id="j-rate" class="in" type="text" inputmode="decimal" autocomplete="off" value="{{RATE_RAW}}">
+          </div>
+        </div>
+        <p class="net-out" id="j-out" aria-live="polite">Höchstens {{MINIJOB_HOURS}} Stunden im Monat, rund {{MINIJOB_HOURS_WEEK}} Stunden pro Woche</p>
+        <ul class="notes plain" id="j-notes"><li class="note info">Minijob-Grenze {{YEAR}}: {{MINIJOB_C}} im Monat. Gerechnet: {{MINIJOB_C}} ÷ {{RATE}}.</li></ul>
+      </div>
+
+      <p class="privacy"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg> Deine Eingaben bleiben auf deinem Gerät. Nichts wird übertragen oder gespeichert.</p>
+    </div>
+    <ul class="trust" aria-label="Vorteile"><li>Kostenlos</li><li>Ohne Anmeldung</li><li>Brutto und netto</li><li>Mit Minijob-Grenze</li></ul>
+    <p class="disclaimer">Ergebnis ohne Gewähr, keine Rechts- oder Steuerberatung. Das Netto ist eine Schätzung.</p>
+  </div>
+</section>
+
+<div class="wrap content" id="ratgeber">
+<article>
+{{TOC}}
+<section aria-labelledby="h-hoehe">
+<h2 id="h-hoehe">Wie hoch ist der Mindestlohn {{YEAR}}?</h2>
+<p>Der gesetzliche Mindestlohn beträgt {{SINCE_TEXT}} <strong>{{RATE}} brutto pro Stunde</strong>.{{PREV_SENTENCE}} Er gilt in ganz Deutschland, in allen Branchen und unabhängig davon, ob du in Vollzeit, in Teilzeit oder im Minijob arbeitest.</p>
+<p>Der Mindestlohn ist ein Stundenlohn. Wie viel das im Monat ergibt, hängt von deinen Wochenstunden ab: Bei einer 40-Stunden-Woche sind es <strong>{{MONTH40}} brutto im Monat</strong>. Der Mindestlohn-Rechner oben rechnet das für jede Stundenzahl aus und zeigt auch, was netto bleibt.</p>
+{{COMPARE_TABLE}}
+</section>
+
+<section aria-labelledby="h-monat">
+<h2 id="h-monat">Mindestlohn {{YEAR}} pro Monat</h2>
+<p>Deinen Monatslohn zum Mindestlohn berechnest du mit der Formel <strong>Stundenlohn × Wochenstunden × 13 ÷ 3</strong>. Die Formel rechnet mit dem Durchschnitt von 4,33 Wochen pro Monat. Die Tabelle zeigt das Ergebnis für gängige Arbeitszeiten:</p>
+<div class="table-wrap">
+<table class="num-table first-b tight">
+<caption>Mindestlohn {{YEAR}} im Monat nach Wochenstunden ({{RATE}} pro Stunde): brutto und netto in Steuerklasse I</caption>
+<thead><tr><th scope="col">Pro Woche</th><th scope="col">Brutto</th>{{PREV_TH}}<th scope="col">Netto</th></tr></thead>
+<tbody>{{MONTH_TABLE}}</tbody>
+</table>
+</div>
+<p class="hint">Netto in Steuerklasse I, ohne Kinder und ohne Kirchensteuer. „mind.“: Im Übergangsbereich bis {{MIDIJOB}} im Monat fallen geringere Sozialbeiträge an, das tatsächliche Netto ist etwas höher. „Minijob“: Der Lohn wird in der Regel ohne Abzüge ausgezahlt.{{DRAFT_HINT}}</p>
+<p>Wirst du nach tatsächlich geleisteten Stunden bezahlt, schwankt dein Lohn mit den Arbeitstagen des Monats. Wie viele Stunden ein Monat hat, zeigt der <a href="/monatsstunden-rechner">Monatsstunden-Rechner</a>.</p>
+</section>
+
+<section aria-labelledby="h-netto">
+<h2 id="h-netto">Mindestlohn {{YEAR}} netto</h2>
+<p>Vom Mindestlohn in Vollzeit bleiben in Steuerklasse I rund <strong>{{NET40}} netto im Monat</strong>, das sind etwa {{NET_HOUR40}} netto pro Stunde. Abgezogen werden {{TAX40}} Lohnsteuer und {{SOCIAL40}} Sozialabgaben für Kranken-, Pflege-, Renten- und Arbeitslosenversicherung.{{DRAFT_SENTENCE}}</p>
+<p>In Steuerklasse III sind es {{NET40_3}}, in Steuerklasse V {{NET40_5}}. Mit Kindern, Kirchensteuer, deinem Bundesland und dem Zusatzbeitrag deiner Krankenkasse rechnest du im <a href="/brutto-netto-rechner">Brutto-Netto-Rechner</a>; dort kannst du den Zeitraum auf „pro Stunde“ stellen und den Mindestlohn direkt eingeben.</p>
+</section>
+
+<section aria-labelledby="h-minijob">
+<h2 id="h-minijob">Mindestlohn {{YEAR}} und Minijob</h2>
+<p>Die Minijob-Grenze liegt {{YEAR}} bei <strong>{{MINIJOB}} im Monat</strong>. Sie ist an den Mindestlohn gekoppelt und steigt mit ihm: Mindestlohn × 130 ÷ 3, aufgerundet auf volle Euro. Für {{YEAR}} sind das {{RATE}} × 130 ÷ 3 = {{MINIJOB}}.{{MINIJOB_PREV}}</p>
+<p>Begrenzt ist im Minijob also der Verdienst, nicht die Stundenzahl. Mit dem Mindestlohn sind höchstens <strong>{{MINIJOB_HOURS}} Stunden im Monat</strong> möglich, das sind rund {{MINIJOB_HOURS_WEEK}} Stunden pro Woche. Bekommst du mehr als den Mindestlohn, sinkt die Stundenzahl entsprechend – der Rechner oben zeigt sie für deinen Stundenlohn.</p>
+</section>
+
+<section aria-labelledby="h-pruefen">
+<h2 id="h-pruefen">Gehalt prüfen: Liegt mein Lohn über dem Mindestlohn?</h2>
+<p>Bei einem festen Monatsgehalt teilst du das Gehalt durch deine durchschnittlichen Monatsstunden: <strong>Stundenlohn = Monatsgehalt × 3 ÷ 13 ÷ Wochenstunden</strong>. Für eine 40-Stunden-Woche brauchst du {{YEAR}} mindestens {{MONTH40}} brutto im Monat, um den Mindestlohn zu erreichen.</p>
+<p>Maßgeblich sind die tatsächlich geleisteten Stunden. Machst du regelmäßig unbezahlte Überstunden, kann dein Stundenlohn unter den Mindestlohn rutschen, obwohl das Gehalt auf dem Papier reicht. Deine Stunden erfasst du mit dem <a href="/">Arbeitszeitrechner</a>; den genauen Stundenlohn zeigt der <a href="/stundenlohnrechner">Stundenlohnrechner</a>.</p>
+</section>
+
+<section aria-labelledby="h-ausnahmen">
+<h2 id="h-ausnahmen">Für wen gilt der Mindestlohn?</h2>
+<p>Der Mindestlohn gilt für alle Arbeitnehmerinnen und Arbeitnehmer ab 18 Jahren – auch für Minijobber, Werkstudenten, Saisonkräfte und Rentner mit Nebenjob. Ausgenommen sind nach dem Mindestlohngesetz:</p>
+<ul>
+<li>Auszubildende (für sie gilt die Mindestausbildungsvergütung)</li>
+<li>Jugendliche unter 18 Jahren ohne abgeschlossene Berufsausbildung</li>
+<li>Pflichtpraktika sowie freiwillige Praktika zur Orientierung oder begleitend zu Ausbildung und Studium bis zu drei Monaten</li>
+<li>Langzeitarbeitslose in den ersten sechs Monaten einer neuen Beschäftigung</li>
+<li>ehrenamtlich Tätige</li>
+</ul>
+<p>In einigen Branchen gelten höhere Branchenmindestlöhne aus allgemeinverbindlichen Tarifverträgen, zum Beispiel in der Pflege oder der Gebäudereinigung. Sie gehen dem gesetzlichen Mindestlohn vor.</p>
+</section>
+
+<section aria-labelledby="h-entwicklung">
+<h2 id="h-entwicklung">Entwicklung des Mindestlohns seit 2015</h2>
+<p>Seit der Einführung im Jahr 2015 ist der Mindestlohn von {{FIRST_RATE}} auf {{RATE}} gestiegen, das sind {{RISE_PCT}} mehr. Über die Höhe berät die Mindestlohnkommission aus Arbeitgebern und Gewerkschaften; die Bundesregierung setzt ihren Vorschlag per Verordnung um.</p>
+<div class="table-wrap">
+<table class="first-b">
+<caption>Gesetzlicher Mindestlohn in Deutschland seit 2015</caption>
+<thead><tr><th scope="col">Gültig ab</th><th scope="col">Pro Stunde</th><th scope="col">Im Monat bei 40 h</th></tr></thead>
+<tbody>{{HISTORY_TABLE}}</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="h-faq" id="faq">
+<h2 id="h-faq">Häufige Fragen</h2>
+{{FAQ_HTML}}
+</section>
+
+{{TOOL_CARDS}}
+
+<section aria-labelledby="h-recht" class="legal-note">
+<h2 id="h-recht">Rechtshinweis und Quellen</h2>
+<p>Alle Angaben ohne Gewähr und keine Rechts- oder Steuerberatung. Das Netto ist eine Schätzung ohne Freibeträge, Sonderzahlungen und den Übergangsbereich; maßgeblich ist deine Lohnabrechnung.</p>
+<ul class="sources">
+<li><a href="https://www.bundesregierung.de/breg-de/service/fragen-und-antworten/mindestlohn-faq-1688186" rel="noopener">Bundesregierung: Fragen und Antworten zum Mindestlohn</a></li>
+<li><a href="https://www.gesetze-im-internet.de/milog/" rel="noopener">Mindestlohngesetz (MiLoG)</a></li>
+<li>{{SOURCE_PAP}}</li>
+</ul>
+{{ABOUT}}
+<p class="stand">Stand: {{STAND}}</p>
+</section>
+</article>
+</div>
+</main>
+
+{{FOOTER}}
+<script type="module" src="{{ASSETS}}/mindestlohn.js"></script>
+</body>
+</html>

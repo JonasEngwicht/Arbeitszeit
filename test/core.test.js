@@ -6,7 +6,7 @@ import {
   calcDay, parseTime, parseDuration, formatHM, formatDecimal, formatEuro, wageCents, belowMinWage,
   weeklyToMonthly, restViolations, quittingTime, sumRows, monthSummary, weekSummary, isoWeek,
   minutesToIndustry, industryToMinutes, parseNormalTime, parseDecimalHours, spanInfo,
-  weeklyToMonthlyHours, monthlyToWeeklyHours, monthHoursInfo, monthTarget,
+  weeklyToMonthlyHours, monthlyToWeeklyHours, monthHoursInfo, monthTarget, minWageAt, minijobAt, minijobMaxHours as maxMinijobHours, wageInfo as wageAt,
 } from '../src/js/core.js';
 
 const codes = (r) => r.warnings.map((w) => w.code);
@@ -371,4 +371,19 @@ test('Soll-Stunden im Kalendermonat: Arbeitstage ohne Feiertage, von Hand gezäh
   assert.equal(monthTarget({ year: 2027, month: 2, weeklyHours: 48, daysPerWeek: 6 }).workdays, 24);
   assert.equal(monthTarget({ year: 2027, month: 13, weeklyHours: 40 }), null);
   assert.equal(monthTarget({ year: 2027, month: 2 }).hours, null);
+});
+
+test('Mindestlohn und Minijob-Grenze: Werte je Jahr und Kopplung über die Formel × 130 ÷ 3', () => {
+  assert.equal(minWageAt('2026-07-01'), 13.9);
+  assert.equal(minWageAt('2027-01-01'), 14.6);
+  assert.equal(minijobAt('2026-12-31'), 603);
+  assert.equal(minijobAt('2027-01-01'), 633);
+  // Minijob-Grenze = Mindestlohn × 130 ÷ 3, aufgerundet auf volle Euro
+  assert.equal(Math.ceil((13.9 * 130) / 3), 603);
+  assert.equal(Math.ceil((14.6 * 130) / 3), 633);
+  // Mindestlohn im Monat bei 40 Wochenstunden: 14,60 × 40 × 13 ÷ 3 = 2.530,67 €
+  assert.equal(wageAt({ rate: 14.6, weeklyHours: 40, iso: '2027-07-01' }).monthly, 2530.67);
+  assert.equal(wageAt({ rate: 14.6, weeklyHours: 10, iso: '2027-07-01' }).overMinijob, false); // 632,67 € ≤ 633 €
+  // höchstens mögliche Stunden zum Mindestlohn: 633 ÷ 14,60 = 43,35… → 43,3
+  assert.equal(maxMinijobHours(14.6, '2027-07-01'), 43.3);
 });

@@ -16,6 +16,9 @@ const ALIASES = {
   '/monatsstundenrechner': '/monatsstunden-rechner',
   '/wochenstunden-rechner': '/monatsstunden-rechner',
   '/wochenstunden': '/monatsstunden-rechner',
+  '/mindestlohn': '/mindestlohn-rechner',
+  '/mindestlohnrechner': '/mindestlohn-rechner',
+  '/mindestlohn-2027': '/mindestlohn-rechner',
   '/arbeitszeitrechner': '/',
   '/stundenrechner': '/',
 };
