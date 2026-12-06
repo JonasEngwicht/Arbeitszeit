@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{URL}}/minijob-rechner">
+{{HEAD_COMMON}}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="derarbeitszeitrechner.de">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="{{URL}}/minijob-rechner">
+<meta property="og:image" content="{{URL}}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="modulepreload" href="{{ASSETS}}/core.js">
+<link rel="modulepreload" href="{{ASSETS}}/config.js">
+<style>{{CSS}}</style>
+<script type="application/ld+json">{{JSONLD}}</script>
+</head>
+<body>
+<a class="skip" href="#rechner">Zum Rechner springen</a>
+{{HEADER}}
+
+<main id="main">
+<section class="hero" id="rechner" aria-labelledby="h1">
+  <div class="wrap">
+    <h1 id="h1">Minijob-Rechner {{YEAR}}</h1>
+    <p class="sub">Stunden, Verdienst und Auszahlung im Minijob berechnen – mit Minijob-Grenze {{YEAR}}, kostenlos und ohne Anmeldung</p>
+
+    <div class="card calc money">
+      <div class="panel" id="pay">
+        <h2 class="h-small">Verdienst im Minijob berechnen</h2>
+        <div class="times three first-wide">
+          <div class="field">
+            <label for="m-rate">Stundenlohn brutto (€)</label>
+            <input id="m-rate" class="in in-time" type="text" inputmode="decimal" autocomplete="off" value="{{RATE_RAW}}">
+          </div>
+          <div class="field">
+            <label for="m-hours">Stunden</label>
+            <input id="m-hours" class="in in-time" type="text" inputmode="decimal" autocomplete="off" value="{{EX_HOURS}}">
+          </div>
+          <div class="field">
+            <label for="m-per">Zeitraum</label>
+            <select id="m-per" class="in in-sel"><option value="week" selected>pro Woche</option><option value="month">pro Monat</option></select>
+          </div>
+        </div>
+        <div class="times">
+          <div class="field">
+            <label for="y-year">Jahr</label>
+            <select id="y-year" class="in in-sel">{{YEAR_OPTIONS}}</select>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="m-exempt"> Von der Rentenversicherungspflicht befreit</label>
+        <div class="result" aria-live="polite">
+          <div class="res-main">
+            <div>
+              <div class="res-label" id="m-label">Verdienst im Monat</div>
+              <div class="res-big"><span id="m-out">{{EX_MONTH}}</span></div>
+              <div class="res-dec" id="m-detail">{{RATE}} × {{EX_HOURS}} Stunden × 13 ÷ 3</div>
+            </div>
+            <button type="button" class="btn-ghost copy" id="m-copy" aria-label="Verdienst kopieren">Kopieren</button>
+          </div>
+          <dl class="res-facts">
+            <div><dt>Auszahlung</dt><dd id="m-payout">{{EX_PAYOUT}}</dd></div>
+            <div><dt>Rentenbeitrag</dt><dd id="m-rv">{{EX_RV}}</dd></div>
+            <div><dt>Verdienst im Jahr</dt><dd id="m-year">{{EX_YEAR}}</dd></div>
+            <div><dt>Stunden im Monat</dt><dd id="m-mh">{{EX_MH}} h</dd></div>
+          </dl>
+          <ul class="notes" id="m-notes">{{EX_NOTES}}</ul>
+        </div>
+        <p class="hint">Gerechnet für einen Minijob im Gewerbe. Die Steuer zahlt in der Regel der Arbeitgeber pauschal.</p>
+      </div>
+
+      <div class="panel" id="max">
+        <h2 class="h-small">Wie viele Stunden sind im Minijob möglich?</h2>
+        <div class="conv">
+          <div class="field">
+            <label for="x-rate">Stundenlohn brutto (€)</label>
+            <input id="x-rate" class="in" type="text" inputmode="decimal" autocomplete="off" value="{{RATE_RAW}}">
+          </div>
+        </div>
+        <p class="net-out" id="x-out" aria-live="polite">Höchstens {{MAX_HOURS}} Stunden im Monat, rund {{MAX_WEEK}} Stunden pro Woche</p>
+        <ul class="notes plain" id="x-notes"><li class="note info">Minijob-Grenze {{YEAR}}: {{LIMIT_C}} im Monat. Gerechnet: {{LIMIT_C}} ÷ {{RATE}}.</li></ul>
+      </div>
+
+      <p class="privacy"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg> Deine Eingaben bleiben auf deinem Gerät. Nichts wird übertragen oder gespeichert.</p>
+    </div>
+    <ul class="trust" aria-label="Vorteile"><li>Kostenlos</li><li>Ohne Anmeldung</li><li>Grenze {{YEAR}}</li><li>Mit Rentenbeitrag</li></ul>
+    <p class="disclaimer">Ergebnis ohne Gewähr, keine Rechts- oder Steuerberatung.</p>
+  </div>
+</section>
+
+<div class="wrap content" id="ratgeber">
+<article>
+{{TOC}}
+<section aria-labelledby="h-grenze">
+<h2 id="h-grenze">Minijob-Grenze {{YEAR}}: {{LIMIT}} im Monat</h2>
+<p>Im Minijob darfst du {{SINCE_TEXT}} regelmäßig <strong>bis zu {{LIMIT}} im Monat</strong> verdienen.{{PREV_SENTENCE}} Aufs Jahr gerechnet sind das {{YEAR_LIMIT}}. Entscheidend ist der Durchschnitt: In einzelnen Monaten darf es mehr sein, wenn du in anderen entsprechend weniger verdienst und die Jahresgrenze einhältst.</p>
+<p>Die Grenze ist an den Mindestlohn gekoppelt und steigt mit ihm. Sie ergibt sich aus der Formel <strong>Mindestlohn × 130 ÷ 3</strong>, aufgerundet auf volle Euro: {{RATE}} × 130 ÷ 3 = {{LIMIT_RAW}}, also {{LIMIT}}. Dahinter steht eine Arbeitszeit von 10 Stunden pro Woche zum Mindestlohn.</p>
+{{COMPARE_TABLE}}
+</section>
+
+<section aria-labelledby="h-stunden">
+<h2 id="h-stunden">Wie viele Stunden darf ich im Minijob arbeiten?</h2>
+<p>Eine feste Stundengrenze gibt es im Minijob nicht. Begrenzt ist der Verdienst, und daraus folgt die Stundenzahl: <strong>Minijob-Grenze ÷ Stundenlohn = Stunden pro Monat</strong>. Zum Mindestlohn von {{RATE}} sind das {{YEAR}} höchstens <strong>{{MAX_HOURS}} Stunden im Monat</strong> oder rund {{MAX_WEEK}} Stunden pro Woche. Je höher dein Stundenlohn, desto weniger Stunden passen in die Grenze:</p>
+<div class="table-wrap">
+<table class="first-b tight nw">
+<caption>Maximale Stunden im Minijob {{YEAR}} nach Stundenlohn (Grenze {{LIMIT}})</caption>
+<thead><tr><th scope="col">Stunden&shy;lohn</th><th scope="col">Stunden im Monat</th><th scope="col">Stunden pro Woche</th><th scope="col">Verdienst dabei</th></tr></thead>
+<tbody>{{HOURS_TABLE}}</tbody>
+</table>
+</div>
+<p class="hint">Stunden auf eine Nachkommastelle abgerundet. Pro Woche gerechnet mit dem Durchschnitt von 4,33 Wochen im Monat (× 3 ÷ 13).</p>
+<p>Hast du feste Wochenstunden, rechnet der Minijob-Rechner oben mit dem Monatsdurchschnitt: {{EX_HOURS}} Stunden pro Woche zum Mindestlohn sind {{EX_MONTH}} im Monat und liegen damit {{EX_ROOM_TEXT}}. Deine tatsächlich gearbeiteten Stunden hältst du am besten mit dem <a href="/">Arbeitszeitrechner</a> fest – für Minijobs muss der Arbeitgeber Beginn, Ende und Dauer der Arbeitszeit ohnehin aufzeichnen.</p>
+</section>
+
+<section aria-labelledby="h-ueberschreiten">
+<h2 id="h-ueberschreiten">Minijob-Grenze überschreiten: Was ist erlaubt?</h2>
+<p>Schwankt dein Verdienst, zählt der Jahresdurchschnitt. Bei zwölf Monaten Beschäftigung bleibt es ein Minijob, solange du im Jahr nicht mehr als {{YEAR_LIMIT}} verdienst. Zugesagte Einmalzahlungen wie Weihnachts- oder Urlaubsgeld zählen dabei mit.</p>
+<p>Zusätzlich darfst du die Grenze in <strong>bis zu zwei Monaten innerhalb eines Jahres</strong> überschreiten, wenn das gelegentlich und nicht vorhersehbar passiert, zum Beispiel als Krankheitsvertretung. In diesen Monaten sind höchstens {{DOUBLE_LIMIT}} erlaubt, das Doppelte der Grenze. Im äußersten Fall sind so {{MAX14}} im Jahr möglich. Saisonale Mehrarbeit, die absehbar ist, gilt nicht als unvorhersehbar.</p>
+<p>Liegt dein regelmäßiger Verdienst über der Grenze, wird aus dem Minijob eine sozialversicherungspflichtige Beschäftigung. Zwischen {{MIDI_FROM}} und {{MIDIJOB}} im Monat ist das ein Midijob im Übergangsbereich mit reduzierten Beiträgen für dich. Was dann netto bleibt, zeigt der <a href="/brutto-netto-rechner">Brutto-Netto-Rechner</a>.</p>
+</section>
+
+<section aria-labelledby="h-rente">
+<h2 id="h-rente">Rentenversicherung im Minijob: {{RV_OWN_PCT}} Eigenanteil</h2>
+<p>Minijobs sind rentenversicherungspflichtig. Der Arbeitgeber zahlt pauschal {{RV_EMPLOYER_PCT}} deines Verdienstes, du stockst mit einem Eigenanteil von <strong>{{RV_OWN_PCT}}</strong> auf den vollen Beitragssatz von {{RV_TOTAL_PCT}} auf. Bei {{LIMIT}} Verdienst sind das {{RV_AT_LIMIT}} im Monat, ausgezahlt werden dann {{PAYOUT_AT_LIMIT}}. Dafür erwirbst du volle Ansprüche in der Rentenversicherung, etwa auf Reha-Leistungen und Erwerbsminderungsrente, und die Zeit zählt für die Wartezeiten.</p>
+<p>Du kannst dich auf Antrag beim Arbeitgeber von der Rentenversicherungspflicht befreien lassen. Dann bekommst du deinen Verdienst ohne Abzug ausgezahlt, sammelst aber nur geringe Rentenansprüche aus dem Pauschalbeitrag. Seit dem 1. Juli 2026 lässt sich eine Befreiung einmalig wieder rückgängig machen.</p>
+<p>Bei kleinen Verdiensten gilt ein Mindestbeitrag: Der volle Beitrag wird mindestens aus {{RV_MIN_BASE}} berechnet, das sind {{RV_MIN}} im Monat. Verdienst du zum Beispiel {{RV_EX_PAY}}, zahlt der Arbeitgeber {{RV_EX_EMPLOYER}} und du {{RV_EX_OWN}}. Der Mindestbeitrag entfällt, wenn du schon über einen Hauptjob rentenversichert bist.</p>
+</section>
+
+<section aria-labelledby="h-netto">
+<h2 id="h-netto">Minijob: brutto gleich netto?</h2>
+<p>Fast. Im Minijob zahlst du keine Beiträge zur Kranken-, Pflege- und Arbeitslosenversicherung. Die Lohnsteuer führt der Arbeitgeber in aller Regel pauschal ab, dein Verdienst taucht dann nicht in der Steuererklärung auf. Abgezogen wird nur der Eigenanteil zur Rentenversicherung – und der entfällt, wenn du dich befreien lässt. Dann ist brutto gleich netto.</p>
+<p>Wichtig: Ein Minijob allein bringt keine eigene Krankenversicherung. Du brauchst sie anderweitig, zum Beispiel über die Familienversicherung, als Studentin oder Student, über einen Hauptjob oder die Rente. Auch Anspruch auf Arbeitslosengeld entsteht aus einem Minijob nicht.</p>
+</section>
+
+<section aria-labelledby="h-mehrere">
+<h2 id="h-mehrere">Mehrere Minijobs und Minijob neben dem Hauptjob</h2>
+<p>Mehrere Minijobs sind erlaubt, die Verdienste werden aber zusammengerechnet. Liegt die Summe regelmäßig über {{LIMIT}} im Monat, ist keiner der Jobs mehr ein Minijob. Deshalb fragen Arbeitgeber bei der Einstellung nach weiteren Beschäftigungen.</p>
+<p>Neben einer sozialversicherungspflichtigen Hauptbeschäftigung kannst du <strong>einen</strong> Minijob ausüben, der für dich abgabenfrei bleibt – sofern er nicht beim selben Arbeitgeber läuft. Jeder weitere Minijob wird mit dem Hauptjob zusammengerechnet und ist dann in der Kranken-, Pflege- und Rentenversicherung beitragspflichtig.</p>
+</section>
+
+<section aria-labelledby="h-rechte">
+<h2 id="h-rechte">Urlaub, Krankheit, Mindestlohn: deine Rechte im Minijob</h2>
+<p>Minijobber sind Teilzeitbeschäftigte und haben dieselben Arbeitsrechte wie alle anderen Arbeitnehmer:</p>
+<ul>
+<li><strong>Mindestlohn:</strong> Auch im Minijob gilt der gesetzliche Mindestlohn von {{RATE}} pro Stunde{{RATE_SINCE_SHORT}}. Mehr dazu im <a href="/mindestlohn-rechner">Mindestlohn-Rechner</a>.</li>
+<li><strong>Urlaub:</strong> Dir stehen mindestens vier Wochen bezahlter Urlaub im Jahr zu. Als Faustformel: Arbeitstage pro Woche × 4. Wer an zwei Tagen pro Woche arbeitet, hat Anspruch auf mindestens acht Urlaubstage.</li>
+<li><strong>Krankheit:</strong> Wenn du krank bist, zahlt der Arbeitgeber deinen Lohn bis zu sechs Wochen weiter. Voraussetzung ist, dass das Arbeitsverhältnis seit mindestens vier Wochen besteht.</li>
+<li><strong>Feiertage:</strong> Fällt dein Arbeitstag auf einen gesetzlichen Feiertag, bekommst du den Lohn trotzdem. Nacharbeiten musst du die Stunden nicht.</li>
+<li><strong>Kündigung:</strong> Es gelten die gesetzlichen Kündigungsfristen und der allgemeine Kündigungsschutz wie in jedem anderen Arbeitsverhältnis.</li>
+</ul>
+</section>
+
+<section aria-labelledby="h-arbeitgeber">
+<h2 id="h-arbeitgeber">Was kostet ein Minijob den Arbeitgeber?</h2>
+{{EMPLOYER_SECTION}}
+</section>
+
+<section aria-labelledby="h-faq" id="faq">
+<h2 id="h-faq">Häufige Fragen</h2>
+{{FAQ_HTML}}
+</section>
+
+{{TOOL_CARDS}}
+
+<section aria-labelledby="h-recht" class="legal-note">
+<h2 id="h-recht">Rechtshinweis und Quellen</h2>
+<p>Alle Angaben ohne Gewähr und keine Rechts- oder Steuerberatung. Der Rechner gilt für Minijobs mit Verdienstgrenze im Gewerbe; für Minijobs im Privathaushalt und für kurzfristige Beschäftigungen gelten andere Regeln. Im Einzelfall entscheidet die Minijob-Zentrale.</p>
+<ul class="sources">
+<li><a href="https://magazin.minijob-zentrale.de/minijob-verdienstgrenze/" rel="noopener">Minijob-Zentrale: Verdienstgrenze im Minijob</a></li>
+<li><a href="https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht.html" rel="noopener">Minijob-Zentrale: Rentenversicherungspflicht im Minijob</a></li>
+<li><a href="https://www.gesetze-im-internet.de/sgb_4/__8.html" rel="noopener">§ 8 SGB IV: Geringfügige Beschäftigung</a></li>
+</ul>
+{{ABOUT}}
+<p class="stand">Stand: {{STAND}}</p>
+</section>
+</article>
+</div>
+</main>
+
+{{FOOTER}}
+<script type="module" src="{{ASSETS}}/minijob.js"></script>
+</body>
+</html>

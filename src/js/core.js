@@ -617,6 +617,46 @@ export function minijobMaxHours(hourlyEuro, iso) {
   if (!(hourlyEuro > 0)) return null;
   return Math.floor((minijobAt(iso) / hourlyEuro) * 10 + 1e-9) / 10;
 }
+// Eigenanteil zur Rentenversicherung im gewerblichen Minijob (Euro pro Monat).
+// Der volle Beitrag wird mindestens aus 175 € berechnet; der Arbeitgeber zahlt 15 % des tatsächlichen
+// Verdienstes, den Rest trägt der Minijobber. Beispiel 150 €: 32,55 € − 22,50 € = 10,05 €.
+export function minijobRvShare(monthlyEuro) {
+  if (!(monthlyEuro > 0)) return null;
+  const { total, employer, minBase } = LAW.minijobRv;
+  return round2(round2((Math.max(monthlyEuro, minBase) * total) / 100) - round2((monthlyEuro * employer) / 100));
+}
+// Minijob-Rechner: Stundenlohn und Stunden (pro Woche oder pro Monat) → Verdienst, Grenze, Eigenanteil, Auszahlung
+export function minijobInfo({ rate, hours, per = 'week', iso, rvExempt = false } = {}) {
+  if (!(rate > 0) || !(hours > 0)) return null;
+  const monthly = per === 'month' ? round2(rate * hours) : hourlyToSalary(rate, hours);
+  const limit = minijobAt(iso);
+  const minWage = minWageAt(iso);
+  const over = monthly > limit;
+  const rvShare = over || rvExempt ? 0 : minijobRvShare(monthly);
+  const maxHours = minijobMaxHours(rate, iso);
+  return {
+    monthly,
+    yearly: round2(monthly * 12),
+    monthlyHours: per === 'month' ? hours : round2((hours * 13) / 3),
+    limit,
+    yearLimit: limit * 12,
+    over,
+    room: round2(limit - monthly), // negativ = über der Grenze
+    minWage,
+    belowMinWage: rate < minWage,
+    maxHours,
+    maxHoursWeek: minijobMaxWeeklyHours(rate, iso),
+    rvShare,
+    rvMinBase: !over && !rvExempt && monthly < LAW.minijobRv.minBase,
+    payout: over ? null : round2(monthly - rvShare),
+  };
+}
+// Dasselbe pro Woche (Monatsdurchschnitt × 3 ÷ 13), direkt aus der Grenze gerechnet statt aus dem schon
+// abgerundeten Monatswert: Zum Mindestlohn ergibt das die 10 Wochenstunden, auf denen die Grenze beruht.
+export function minijobMaxWeeklyHours(hourlyEuro, iso) {
+  if (!(hourlyEuro > 0)) return null;
+  return Math.floor(((minijobAt(iso) / hourlyEuro) * 3) / 13 * 10 + 1e-9) / 10;
+}
 // Stundenlohnrechner: Gehalt (pro Monat oder Jahr) → Stundenlohn mit Mindestlohn- und Minijob-Prüfung
 export function salaryInfo({ amount, period = 'month', weeklyHours, iso } = {}) {
   if (!(amount > 0) || !(weeklyHours > 0)) return null;

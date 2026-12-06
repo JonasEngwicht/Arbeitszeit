@@ -8,6 +8,7 @@ import {
   calcDay, formatHM, formatDecimal, formatEuro, weeklyToMonthly, toIso, parseIso, MONTHS,
   salaryToHourly, salaryInfo, wageInfo, minijobMaxHours, wageCents,
   monthHoursInfo, monthlyToWeeklyHours, monthTarget, hourlyToSalary, minWageAt, minijobAt,
+  minijobInfo, minijobRvShare, minijobMaxWeeklyHours,
 } from '../src/js/core.js';
 import { LAW, STATES } from '../src/js/config.js';
 import { netSalary, grossForNet, TAX_YEARS, taxYears, taxYearFor, MIDIJOB_MAX } from '../src/js/netto.js';
@@ -17,6 +18,7 @@ import { faqBruttoNetto } from '../src/faq-brutto-netto.mjs';
 import { faqIndustrie } from '../src/faq-industrie.mjs';
 import { faqMonat } from '../src/faq-monat.mjs';
 import { faqMindestlohn } from '../src/faq-mindestlohn.mjs';
+import { faqMinijob } from '../src/faq-minijob.mjs';
 import { MINDESTLOHN_HISTORY } from '../src/mindestlohn-data.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -83,6 +85,7 @@ const TOOLS = [
   { path: '/stundenlohnrechner', label: 'Stundenlohnrechner', desc: 'Monatsgehalt in Stundenlohn umrechnen und zurück – mit Mindestlohn-Check und Netto-Schätzung.', icon: ic('<path d="M17 7a6 6 0 1 0 0 10"/><path d="M5 10h8M5 14h8"/>') },
   { path: '/brutto-netto-rechner', label: 'Brutto-Netto-Rechner', desc: 'Nettogehalt aus Monatsgehalt oder Stundenlohn – mit Steuerklasse, Bundesland und allen Abzügen.', icon: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>') },
   { path: '/mindestlohn-rechner', label: 'Mindestlohn-Rechner', desc: 'Mindestlohn pro Monat brutto und netto, Gehalt prüfen und Stunden im Minijob berechnen.', icon: ic('<path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/>') },
+  { path: '/minijob-rechner', label: 'Minijob-Rechner', desc: 'Stunden, Verdienst und Auszahlung im Minijob berechnen – mit Minijob-Grenze und Rentenbeitrag.', icon: ic('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>') },
   { path: '/industrieminuten-rechner', label: 'Industrieminuten-Rechner', desc: 'Stunden und Minuten in Industriezeit umrechnen und zurück – mit Formel und Tabelle.', icon: ic('<path d="M4 20V10l5 3V10l5 3V5h6v15z"/>') },
   { path: '/monatsstunden-rechner', label: 'Monatsstunden-Rechner', desc: 'Wochenstunden in Monatsstunden umrechnen und zurück – mit Tabelle und Soll-Stunden je Kalendermonat.', icon: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>') },
 ];
@@ -253,7 +256,7 @@ const lohnValues = {
   exRate35: euro(salaryToHourly(3000, 35)), exRate30: euro(salaryToHourly(3000, 30)),
   minWage: euro(minWage.cur.value), minWageMonth: euro(mw.monthly),
   minWageNextFaq: minWage.next ? `Ab ${dateDe(minWage.next.from)} steigt der Mindestlohn auf ${euro(minWage.next.value)}; das sind dann ${euro(wageInfo({ rate: minWage.next.value, weeklyHours: 40, iso: minWage.next.from }).monthly)} im Monat.` : '',
-  minijob: euroShort(minijob.cur.value), minijobHours: dec1(mjHours), minijobHoursWeek: dec1(Math.floor((mjHours * 3) / 13 * 10) / 10),
+  minijob: euroShort(minijob.cur.value), minijobHours: dec1(mjHours), minijobHoursWeek: dec1(minijobMaxWeeklyHours(minWage.cur.value, today)).replace(/,0$/, ''),
   taxYear: String(taxYear), exNetHour: cents(Math.round(nx.net / monthHours(40))), exNetMonth: cents(nx.net),
 };
 const faqLohn = faqStundenlohn(lohnValues).map((f) => ({ q: f.q, a: f.a.trim() }));
@@ -656,7 +659,7 @@ const mlNet40 = mlNet(40);
 const mlTP = TAX_YEARS[mlNet40.year];
 const mlLimit = minijobAt(mlIso);
 const mlMax = minijobMaxHours(mlRate, mlIso);
-const mlMaxWeek = Math.floor(((mlMax * 3) / 13) * 10) / 10;
+const mlMaxWeek = minijobMaxWeeklyHours(mlRate, mlIso);
 const pctText = (v) => `${v.toFixed(1).replace('.', ',')} %`;
 const mlNetCell = (r) => (r.zone === 'minijob' ? 'Minijob' : `${r.zone === 'midijob' ? 'mind. ' : ''}${cents(r.net)}`);
 let mlRows = '';
@@ -702,7 +705,7 @@ const mlValues = {
   year: String(mlYear), rate: euro(mlRate), sinceText: mlSince, prevText: mlPrevSentence,
   month40: euro(ml40.monthly), month35: euro(mlWage(35).monthly), month30: euro(mlWage(30).monthly), month20: euro(mlWage(20).monthly),
   net40: cents(mlNet40.net), netHour40: cents(Math.round(mlNet40.net / monthHours(40))), draftText: mlDraftText,
-  minijob: euroShort(mlLimit), minijobHours: dec1(mlMax), minijobHoursWeek: dec1(mlMaxWeek),
+  minijob: euroShort(mlLimit), minijobHours: dec1(mlMax), minijobHoursWeek: dec1(mlMaxWeek).replace(/,0$/, ''),
 };
 const faqMl = faqMindestlohn(mlValues);
 const mlTitle = `Mindestlohn ${mlYear}: Rechner für brutto, netto & Minijob`;
@@ -758,7 +761,7 @@ const mlPage = fill(mlTpl, {
   MINIJOB: euroShort(mlLimit),
   MINIJOB_C: euro(mlLimit),
   MINIJOB_HOURS: dec1(mlMax),
-  MINIJOB_HOURS_WEEK: dec1(mlMaxWeek),
+  MINIJOB_HOURS_WEEK: dec1(mlMaxWeek).replace(/,0$/, ''),
   MINIJOB_PREV: mlMinijobPrev,
   MIDIJOB: euroShort(MIDIJOB_MAX),
   SINCE_TEXT: mlSince,
@@ -774,6 +777,160 @@ const mlPage = fill(mlTpl, {
   SOURCE_PAP: esc(`Netto: ${mlTP.source}`),
 });
 writeFileSync(join(out, 'mindestlohn-rechner.html'), mlPage);
+
+/* ---------- Minijob-Rechner ---------- */
+// Schwerpunkt ist die nächste bekannte Minijob-Grenze (sonst die aktuelle), wie beim Mindestlohn-Rechner.
+const mjFocus = minijob.next || minijob.cur;
+const mjYear = minijob.next ? Number(minijob.next.from.slice(0, 4)) : year;
+const mjIso = `${mjYear}-07-01`;
+const mjLimit = minijobAt(mjIso);
+const mjRate = minWageAt(mjIso);
+const mjMax = minijobMaxHours(mjRate, mjIso);
+const mjEx = minijobInfo({ rate: mjRate, hours: 10, iso: mjIso });
+if (mjEx.over) throw new Error('Minijob-Rechner: Das Beispiel mit 10 Wochenstunden zum Mindestlohn liegt über der Grenze');
+const mjPrevIso = `${mjYear - 1}-07-01`;
+const mjHasPrev = LAW.minijobLimit[0].from <= mjPrevIso && minijobAt(mjPrevIso) !== mjLimit;
+const mjPrevLimit = mjHasPrev ? minijobAt(mjPrevIso) : null;
+const mjPrevRate = mjHasPrev ? minWageAt(mjPrevIso) : null;
+const mjRv = LAW.minijobRv;
+const mjOwnPct = pctDe(mjRv.total - mjRv.employer);
+const mjRvAtLimit = minijobRvShare(mjLimit);
+const mjHourRates = [...new Set([mjRate, 15, 16, 17, 18, 20, 22, 25, 30])].filter((r) => r >= mjRate);
+const mjHoursRows = mjHourRates.map((r) => {
+  const h = minijobMaxHours(r, mjIso);
+  return `<tr><td>${Number.isInteger(r) ? `${r} €` : euro(r)}</td><td>${dec1(h)} h</td><td>${dec1(minijobMaxWeeklyHours(r, mjIso)).replace(/,0$/, '')} h</td><td>${euro(r * h)}</td></tr>`;
+}).join('');
+const mjExRate2 = mjHourRates.find((r) => r >= 20) || mjHourRates[mjHourRates.length - 1];
+let mjCompare = '';
+let mjPrevSentence = '';
+let mjChangeText = '';
+if (mjHasPrev) {
+  const prevMax = minijobMaxHours(mjPrevRate, mjPrevIso);
+  mjPrevSentence = minijob.next ? ` Bis dahin gilt die Grenze von ${euroShort(mjPrevLimit)}.` : ` Zuvor lag sie bei ${euroShort(mjPrevLimit)}.`;
+  mjCompare = `<div class="table-wrap">
+<table class="first-b tight">
+<caption>Minijob ${mjYear - 1} und ${mjYear} im Vergleich</caption>
+<thead><tr><th scope="col"></th><th scope="col">${mjYear - 1}</th><th scope="col">${mjYear}</th></tr></thead>
+<tbody>
+<tr><td>Grenze im Monat</td><td>${euroShort(mjPrevLimit)}</td><td>${euroShort(mjLimit)}</td></tr>
+<tr><td>Grenze im Jahr</td><td>${euroShort(mjPrevLimit * 12)}</td><td>${euroShort(mjLimit * 12)}</td></tr>
+<tr><td>Mindestlohn</td><td>${euro(mjPrevRate)}</td><td>${euro(mjRate)}</td></tr>
+<tr><td>Stunden im Monat zum Mindestlohn</td><td>${dec1(prevMax)} h</td><td>${dec1(mjMax)} h</td></tr>
+<tr><td>Erlaubt in Ausnahmemonaten</td><td>${euroShort(mjPrevLimit * 2)}</td><td>${euroShort(mjLimit * 2)}</td></tr>
+</tbody>
+</table>
+</div>`;
+  mjChangeText = `${minijob.next ? `Zum ${dateDe(mjFocus.from)} steigt` : `Seit dem ${dateDe(mjFocus.from)} gilt: Gestiegen ist`} der Mindestlohn von ${euro(mjPrevRate)} auf ${euro(mjRate)} pro Stunde und mit ihm die Minijob-Grenze von ${euroShort(mjPrevLimit)} auf ${euroShort(mjLimit)} im Monat. Die mögliche Arbeitszeit zum Mindestlohn bleibt praktisch gleich: ${dec1(mjMax)} Stunden im Monat (${mjYear - 1}: ${dec1(prevMax)}). Wer zum Mindestlohn arbeitet, verdient bei gleichen Stunden also mehr und bleibt trotzdem im Minijob.`;
+}
+// Arbeitgeberabgaben: nur mit amtlich feststehenden Sätzen aus config.js, sonst allgemeiner Text
+const mjEmpLink = '<a href="https://www.minijob-zentrale.de/DE/fuer-gewerbetreibende/abgaben-und-steuern" rel="noopener">Minijob-Zentrale</a>';
+const mjEmpYear = LAW.minijobEmployer[mjYear] ? mjYear : LAW.minijobEmployer[year] ? year : null;
+const mjEmpHint = (y) => (LAW.minijobEmployerHint && LAW.minijobEmployerHint[y]) || `Die Sätze für ${y} standen bei Redaktionsschluss noch nicht fest.`;
+let mjEmployer;
+if (mjEmpYear) {
+  const e = LAW.minijobEmployer[mjEmpYear];
+  const base = minijobAt(`${mjEmpYear}-07-01`);
+  const items = [['Krankenversicherung (pauschal)', e.kv], ['Rentenversicherung (pauschal)', e.rv], ['Pauschsteuer', e.tax], ['Umlage U1 (Krankheit)', e.u1], ['Umlage U2 (Mutterschaft)', e.u2], ['Insolvenzgeldumlage', e.insolvency]];
+  const amount = (pct) => Math.round(base * pct) / 100;
+  const sumPct = Math.round(items.reduce((a, [, pct]) => a + pct, 0) * 100) / 100;
+  const sumEuro = Math.round(items.reduce((a, [, pct]) => a + amount(pct), 0) * 100) / 100;
+  mjEmployer = `<p>Arbeitgeber zahlen für einen Minijob pauschale Abgaben an die Minijob-Zentrale. Im Gewerbe sind das ${mjEmpYear} zusammen höchstens <strong>${pctDe(sumPct)} des Verdienstes</strong>. Bei ${euroShort(base)} Verdienst kostet der Minijob den Arbeitgeber damit bis zu ${euro(base + sumEuro)} im Monat:</p>
+<div class="table-wrap">
+<table class="first-b tight">
+<caption>Abgaben des Arbeitgebers im gewerblichen Minijob ${mjEmpYear}</caption>
+<thead><tr><th scope="col">Abgabe</th><th scope="col">Satz</th><th scope="col">Bei ${euroShort(base)}</th></tr></thead>
+<tbody>
+${items.map(([name, pct]) => `<tr><td>${name}</td><td>${pctDe(pct)}</td><td>${euro(amount(pct))}</td></tr>`).join('\n')}
+<tr><td>Summe</td><td>${pctDe(sumPct)}</td><td>${euro(sumEuro)}</td></tr>
+</tbody>
+</table>
+</div>
+<p>Der Pauschalbeitrag zur Krankenversicherung fällt nur an, wenn der Minijobber gesetzlich krankenversichert ist. Die Umlage U1 zahlen Betriebe mit bis zu 30 Beschäftigten. Hinzu kommt der Beitrag zur gesetzlichen Unfallversicherung, den die Berufsgenossenschaft festlegt.${mjEmpYear !== mjYear ? ` ${mjEmpHint(mjYear)}` : ''} Die aktuellen Sätze und einen Abgabenrechner bietet die ${mjEmpLink}.</p>`;
+} else {
+  mjEmployer = `<p>Arbeitgeber zahlen für einen Minijob pauschale Abgaben an die Minijob-Zentrale: Pauschalbeiträge zur Kranken- und Rentenversicherung, eine pauschale Steuer sowie Umlagen für Krankheit (U1), Mutterschaft (U2) und Insolvenzgeld. Hinzu kommt der Beitrag zur gesetzlichen Unfallversicherung. ${mjEmpHint(mjYear)} Die aktuellen Sätze und einen Abgabenrechner bietet die ${mjEmpLink}.</p>`;
+}
+const mjSince = minijob.next ? `ab dem ${dateDe(mjFocus.from)}` : `seit dem ${dateDe(mjFocus.from)}`;
+const mjValues = {
+  year: String(mjYear), rate: euro(mjRate), limit: euroShort(mjLimit), yearLimit: euroShort(mjLimit * 12), doubleLimit: euroShort(mjLimit * 2),
+  maxHours: dec1(mjMax), maxWeek: dec1(minijobMaxWeeklyHours(mjRate, mjIso)).replace(/,0$/, ''), sinceText: mjSince, prevText: mjPrevSentence,
+  exRate2: `${mjExRate2} €`, exHours2: dec1(minijobMaxHours(mjExRate2, mjIso)),
+  rvOwnPct: mjOwnPct, rvAtLimit: euro(mjRvAtLimit), payoutAtLimit: euro(mjLimit - mjRvAtLimit), changeText: mjChangeText,
+};
+const faqMj = faqMinijob(mjValues).filter((f) => f.a);
+const mjTitle = `Minijob-Rechner ${mjYear}: Stunden, Verdienst & Grenze`;
+const mjDescription = `Minijob-Rechner ${mjYear}: Wie viele Stunden sind bei ${euroShort(mjLimit)} möglich? Verdienst, Rentenbeitrag und Auszahlung berechnen, mit Tabelle nach Stundenlohn.`;
+checkMeta(mjTitle, mjDescription);
+const mjJsonld = pageGraph({
+  path: '/minijob-rechner',
+  title: mjTitle,
+  description: mjDescription,
+  faq: faqMj,
+  crumb: 'Minijob-Rechner',
+  app: {
+    name: 'Minijob-Rechner',
+    description: mjDescription,
+    applicationCategory: 'FinanceApplication',
+    featureList: 'Verdienst im Minijob aus Stundenlohn und Stunden berechnen, Prüfung der Minijob-Grenze, maximale Stunden pro Monat und Woche, Eigenanteil zur Rentenversicherung, Auszahlung, Tabelle der Stunden nach Stundenlohn',
+  },
+});
+const mjRoomHours = Math.floor((mjEx.room / mjRate) * 10 + 1e-9) / 10;
+const mjTpl = readFileSync(src('minijob-rechner.html'), 'utf8');
+const mjPreToc = mjTpl.replace(/\{\{YEAR\}\}/g, String(mjYear)).replace(/\{\{LIMIT\}\}/g, euroShort(mjLimit)).replace(/\{\{RV_OWN_PCT\}\}/g, mjOwnPct);
+const mjPage = fill(mjTpl, {
+  URL: site.url,
+  ASSETS: assetsPath,
+  CSS: css,
+  HEAD_COMMON: headCommon,
+  HEADER: header('/minijob-rechner'),
+  FOOTER: footer('kostenloser Minijob-Rechner'),
+  TOC: tocFor(mjPreToc),
+  TOOL_CARDS: toolCards('/minijob-rechner'),
+  ABOUT: about('Minijob-Grenze und Mindestlohn sind mit Gültigkeitsdatum hinterlegt; alle Beträge auf dieser Seite werden daraus berechnet und nicht von Hand eingetragen.'),
+  JSONLD: jsonldString(mjJsonld),
+  TITLE: esc(mjTitle),
+  DESCRIPTION: esc(mjDescription),
+  YEAR: String(mjYear),
+  STAND: site.stand,
+  FAQ_HTML: renderFaq(faqMj),
+  YEAR_OPTIONS: mlYears.map((y) => `<option value="${y}"${y === mjYear ? ' selected' : ''}>${y}</option>`).join(''),
+  RATE: euro(mjRate),
+  RATE_RAW: mjRate.toFixed(2).replace('.', ','),
+  RATE_SINCE_SHORT: minWage.next ? ` (ab ${dateDe(minWage.next.from)})` : '',
+  LIMIT: euroShort(mjLimit),
+  LIMIT_C: euro(mjLimit),
+  LIMIT_RAW: euro((mjRate * 130) / 3),
+  YEAR_LIMIT: euroShort(mjLimit * 12),
+  DOUBLE_LIMIT: euroShort(mjLimit * 2),
+  MAX14: euroShort(mjLimit * 14),
+  MIDI_FROM: euro(mjLimit + 0.01),
+  MIDIJOB: euroShort(MIDIJOB_MAX),
+  SINCE_TEXT: mjSince,
+  PREV_SENTENCE: mjPrevSentence,
+  COMPARE_TABLE: mjCompare,
+  MAX_HOURS: dec1(mjMax),
+  MAX_WEEK: dec1(minijobMaxWeeklyHours(mjRate, mjIso)).replace(/,0$/, ''),
+  HOURS_TABLE: mjHoursRows,
+  EX_HOURS: '10',
+  EX_MONTH: euro(mjEx.monthly),
+  EX_PAYOUT: euro(mjEx.payout),
+  EX_RV: euro(mjEx.rvShare),
+  EX_YEAR: euro(mjEx.yearly),
+  EX_MH: mjEx.monthlyHours.toFixed(2).replace('.', ','),
+  EX_NOTES: `<li class="note ok">${mjEx.room < 0.005 ? `Genau an der Minijob-Grenze ${mjYear} von ${euro(mjLimit)}.` : `In der Minijob-Grenze ${mjYear} von ${euro(mjLimit)}: noch ${euro(mjEx.room)} Luft${mjRoomHours >= 0.1 ? `, das sind ${dec1(mjRoomHours)} Stunden im Monat` : ''}.`}</li>`,
+  EX_ROOM_TEXT: mjEx.room < 0.005 ? `genau an der Grenze von ${euroShort(mjLimit)}` : `${euro(mjEx.room)} unter der Grenze von ${euroShort(mjLimit)}`,
+  RV_OWN_PCT: mjOwnPct,
+  RV_EMPLOYER_PCT: pctDe(mjRv.employer),
+  RV_TOTAL_PCT: pctDe(mjRv.total),
+  RV_AT_LIMIT: euro(mjRvAtLimit),
+  PAYOUT_AT_LIMIT: euro(mjLimit - mjRvAtLimit),
+  RV_MIN_BASE: euroShort(mjRv.minBase),
+  RV_MIN: euro((mjRv.minBase * mjRv.total) / 100),
+  RV_EX_PAY: euroShort(150),
+  RV_EX_EMPLOYER: euro((150 * mjRv.employer) / 100),
+  RV_EX_OWN: euro(minijobRvShare(150)),
+  EMPLOYER_SECTION: mjEmployer,
+});
+writeFileSync(join(out, 'minijob-rechner.html'), mjPage);
 
 /* ---------- Unterseiten ---------- */
 function page({ title, description, body, robots = 'index,follow', path }) {
@@ -844,7 +1001,7 @@ ${TOOLS.map((t) => `<url><loc>${site.url}${t.path}</loc><lastmod>${lastmod}</las
 /* ---------- Service Worker (offline) ---------- */
 const precache = [...TOOLS.map((t) => t.path), ...jsFiles.map((f) => `${assetsPath}/${f}`), '/favicon.svg', '/icon-192.png', '/site.webmanifest'];
 writeFileSync(join(out, 'sw.js'), `// automatisch erzeugt von scripts/build.mjs
-const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).update(monPage).update(mlPage).digest('hex').slice(0, 8)}';
+const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).update(monPage).update(mlPage).update(mjPage).digest('hex').slice(0, 8)}';
 const PRECACHE = ${JSON.stringify(precache)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

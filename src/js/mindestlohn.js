@@ -1,5 +1,5 @@
 // Oberfläche des Mindestlohn-Rechners (/mindestlohn-rechner). Rechnet mit core.js und netto.js.
-import { wageInfo, salaryInfo, hourlyToSalary, minijobMaxHours, minWageAt, minijobAt, formatEuro } from './core.js';
+import { wageInfo, salaryInfo, hourlyToSalary, minijobMaxHours, minijobMaxWeeklyHours, minWageAt, minijobAt, formatEuro } from './core.js';
 import { netSalary } from './netto.js';
 
 const $ = (id) => document.getElementById(id);
@@ -92,8 +92,8 @@ function computeMinijob(reset = false) {
     $('j-notes').innerHTML = '';
     return;
   }
-  const week = Math.floor(((max * 3) / 13) * 10) / 10;
-  $('j-out').textContent = `Höchstens ${dec(max, 1)} Stunden im Monat, rund ${dec(week, 1)} Stunden pro Woche`;
+  const week = minijobMaxWeeklyHours(rate, iso(y));
+  $('j-out').textContent = `Höchstens ${dec(max, 1)} Stunden im Monat, rund ${dec(week, 1).replace(/,0$/, '')} Stunden pro Woche`;
   $('j-notes').innerHTML = noteHtml([rate < min
     ? { level: 'warn', text: `${euro(rate)} liegen unter dem Mindestlohn ${y} von ${euro(min)}. Auch im Minijob gilt der Mindestlohn.` }
     : { level: 'info', text: `Minijob-Grenze ${y}: ${euro(limit)} im Monat. Gerechnet: ${euro(limit)} ÷ ${euro(rate)}.` }]);
