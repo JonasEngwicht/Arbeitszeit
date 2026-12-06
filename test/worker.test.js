@@ -80,3 +80,30 @@ test('Worker: Cron meldet über die eigene Sitemap', async () => {
   assert.equal(sent.length, 1);
   assert.deepEqual(sent[0].urlList, ['https://derarbeitszeitrechner.de/']);
 });
+
+test('Stundenzettel-Vorlage: Tage, Feiertage und Dateien', async () => {
+  const { sheetDays, blankSheet } = await import('../src/js/export.js');
+  const jan = sheetDays(2027, 1, 'BY');
+  assert.equal(jan.length, 31);
+  assert.deepEqual(jan.filter((d) => d.holiday).map((d) => `${d.dateDe} ${d.holiday}`), ['01.01. Neujahr', '06.01. Heilige Drei Könige']);
+  assert.equal(jan[0].weekday, 'Fr');
+  assert.equal(jan.filter((d) => d.weekend).length, 10);
+  // ohne Bundesland nur die bundesweiten Feiertage
+  assert.deepEqual(sheetDays(2027, 1).filter((d) => d.holiday).map((d) => d.holiday), ['Neujahr']);
+  assert.equal(sheetDays(2028, 2).length, 29); // Schaltjahr
+  const pdf = blankSheet('pdf', { year: 2027, month: 1, state: 'BY', stateName: 'Bayern', name: 'Jörg Müßig', employer: '' });
+  assert.equal(pdf.name, 'stundenzettel-vorlage-2027-01-by.pdf');
+  const bytes = new Uint8Array(await pdf.blob.arrayBuffer());
+  const txt = Buffer.from(bytes).toString('latin1');
+  assert.ok(txt.startsWith('%PDF-1.4'));
+  assert.ok(txt.trimEnd().endsWith('%%EOF'));
+  assert.ok(txt.includes('(Stundenzettel Januar 2027)'));
+  assert.ok(txt.includes('(J\xf6rg M\xfc\xdfig)')); // Umlaute in WinAnsi
+  assert.ok(txt.includes('(Heilige Drei K\xf6nige)'));
+  // Die Länge des Inhaltsstroms muss zur Angabe passen, sonst öffnen strenge PDF-Leser die Datei nicht
+  const m = /<< \/Length (\d+) >>\nstream\n([\s\S]*?)\nendstream/.exec(txt);
+  assert.equal(m[2].length, Number(m[1]));
+  const xlsx = blankSheet('xlsx', { year: 2027, month: 1 });
+  assert.equal(xlsx.name, 'stundenzettel-vorlage-2027-01.xlsx');
+  assert.equal(Buffer.from(await xlsx.blob.arrayBuffer()).subarray(0, 2).toString('latin1'), 'PK');
+});

@@ -25,6 +25,11 @@ const ALIASES = {
   '/minijobrechner': '/minijob-rechner',
   '/minijob-stunden': '/minijob-rechner',
   '/minijob-2027': '/minijob-rechner',
+  '/stundenzettel': '/stundenzettel-vorlage',
+  '/stundenzettel-pdf': '/stundenzettel-vorlage',
+  '/stundenzettel-excel': '/stundenzettel-vorlage',
+  '/stundenzettel-vorlage-pdf': '/stundenzettel-vorlage',
+  '/stundenzettel-vorlage-excel': '/stundenzettel-vorlage',
   '/arbeitszeitrechner': '/',
   '/stundenrechner': '/',
 };

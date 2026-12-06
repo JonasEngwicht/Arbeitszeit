@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{URL}}/stundenzettel-vorlage">
+{{HEAD_COMMON}}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="derarbeitszeitrechner.de">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="{{URL}}/stundenzettel-vorlage">
+<meta property="og:image" content="{{URL}}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="modulepreload" href="{{ASSETS}}/core.js">
+<link rel="modulepreload" href="{{ASSETS}}/config.js">
+<style>{{CSS}}</style>
+<script type="application/ld+json">{{JSONLD}}</script>
+</head>
+<body>
+<a class="skip" href="#rechner">Zum Rechner springen</a>
+{{HEADER}}
+
+<main id="main">
+<section class="hero" id="rechner" aria-labelledby="h1">
+  <div class="wrap">
+    <h1 id="h1">Stundenzettel-Vorlage zum Ausdrucken</h1>
+    <p class="sub">Leerer Stundenzettel für jeden Monat als PDF oder Excel – mit Wochentagen und Feiertagen deines Bundeslands, kostenlos und ohne Anmeldung</p>
+
+    <div class="card calc">
+      <div class="panel" id="sheet">
+        <h2 class="h-small">Stundenzettel erstellen</h2>
+        <div class="times three last-wide">
+          <div class="field">
+            <label for="v-month">Monat</label>
+            <select id="v-month" class="in in-sel">{{MONTH_OPTIONS}}</select>
+          </div>
+          <div class="field">
+            <label for="v-year">Jahr</label>
+            <select id="v-year" class="in in-sel">{{YEAR_OPTIONS}}</select>
+          </div>
+          <div class="field">
+            <label for="v-state">Bundesland</label>
+            <select id="v-state" class="in in-sel"><option value="">bundesweit</option>{{STATE_OPTIONS}}</select>
+          </div>
+        </div>
+        <div class="times">
+          <div class="field">
+            <label for="v-name">Name (optional)</label>
+            <input id="v-name" class="in" type="text" autocomplete="off" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="v-employer">Arbeitgeber (optional)</label>
+            <input id="v-employer" class="in" type="text" autocomplete="off" maxlength="40">
+          </div>
+        </div>
+        <div class="btn-row sheet-actions">
+          <button type="button" class="btn" id="v-pdf">PDF herunterladen</button>
+          <button type="button" class="btn-ghost" id="v-xlsx">Excel herunterladen</button>
+          <button type="button" class="btn-ghost" id="v-year-xlsx">Ganzes Jahr (Excel)</button>
+        </div>
+        <p class="hint" id="v-status" aria-live="polite">{{INFO_LINE}}</p>
+        <div class="table-wrap sheet-wrap">
+          <table class="sheet-table" id="v-table">
+            <caption id="v-caption">Vorschau: {{PREVIEW_TITLE}}</caption>
+            <thead><tr><th scope="col">Datum</th><th scope="col">Tag</th><th scope="col">Beginn</th><th scope="col">Ende</th><th scope="col">Pause</th><th scope="col">Stunden</th><th scope="col">Bemerkung</th></tr></thead>
+            <tbody id="v-body">{{PREVIEW_ROWS}}</tbody>
+          </table>
+        </div>
+        <p class="hint">Lieber gleich am Bildschirm ausfüllen? Der <a href="/">Arbeitszeitrechner</a> rechnet Pausen und Summen automatisch und exportiert den fertigen Stundenzettel als PDF, Excel oder CSV.</p>
+      </div>
+
+      <p class="privacy"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg> Deine Eingaben bleiben auf deinem Gerät. Nichts wird übertragen oder gespeichert.</p>
+    </div>
+    <ul class="trust" aria-label="Vorteile"><li>Kostenlos</li><li>Ohne Anmeldung</li><li>PDF und Excel</li><li>Mit Feiertagen</li></ul>
+    <p class="disclaimer">Vorlage ohne Gewähr, keine Rechtsberatung.</p>
+  </div>
+</section>
+
+<div class="wrap content" id="ratgeber">
+<article>
+{{TOC}}
+<section aria-labelledby="h-vorlage">
+<h2 id="h-vorlage">Stundenzettel-Vorlage als PDF oder Excel</h2>
+<p>Wähle oben Monat, Jahr und Bundesland – die Vorlage enthält dann alle Tage des Monats mit Wochentag. Wochenenden und gesetzliche Feiertage sind grau hinterlegt, der Name des Feiertags steht schon in der Spalte „Bemerkung“. Name und Arbeitgeber kannst du vorab eintragen oder die Felder leer lassen und später von Hand ausfüllen.</p>
+<ul>
+<li><strong>PDF zum Ausdrucken:</strong> eine DIN-A4-Seite mit Zeilen für Beginn, Ende, Pause und Stunden, einer Summenzeile und Unterschriftsfeldern für Arbeitnehmer und Arbeitgeber. Passt für Minijob, Aushilfe, Werkstudenten und alle, die ihre Stunden von Hand aufschreiben.</li>
+<li><strong>Excel-Vorlage:</strong> dieselbe Tabelle mit Formeln. Du trägst Beginn, Ende und Pause ein, die Arbeitszeit, die Monatssumme, das Soll und den Saldo rechnet Excel selbst – auch bei Nachtschichten über Mitternacht. Mit Stundenlohn zeigt die Datei den Bruttolohn. Die Datei öffnet auch in LibreOffice, Numbers und Google Tabellen.</li>
+<li><strong>Ganzes Jahr:</strong> eine Excel-Datei mit zwölf Blättern, je Monat eines.</li>
+</ul>
+<p>Die Dateien entstehen direkt in deinem Browser. Es wird nichts hochgeladen, und du brauchst kein Konto.</p>
+</section>
+
+<section aria-labelledby="h-inhalt">
+<h2 id="h-inhalt">Was gehört auf einen Stundenzettel?</h2>
+<p>Ein Stundenzettel hält fest, wann und wie lange gearbeitet wurde. Diese Angaben sollten nicht fehlen:</p>
+<ul>
+<li><strong>Name und Arbeitgeber</strong> sowie der Monat, für den der Zettel gilt</li>
+<li><strong>Datum</strong> jedes Arbeitstags</li>
+<li><strong>Beginn und Ende</strong> der Arbeitszeit mit Uhrzeit</li>
+<li><strong>Pausen</strong>, am besten in Minuten</li>
+<li><strong>Dauer</strong> der Arbeitszeit ohne Pausen</li>
+<li><strong>Bemerkungen</strong> wie Urlaub, Krankheit oder Feiertag</li>
+<li><strong>Monatssumme</strong> und, wenn gewünscht, Unterschriften</li>
+</ul>
+<p>Wo das Mindestlohngesetz eine Aufzeichnung verlangt, sind Beginn, Ende und Dauer der täglichen Arbeitszeit vorgeschrieben. Eine bestimmte Form gibt es nicht: Papier, Excel oder App sind gleichermaßen zulässig, und eine Unterschrift ist gesetzlich nicht nötig. Als Nachweis ist sie trotzdem sinnvoll, wenn es später um Überstunden oder Lohn geht.</p>
+</section>
+
+<section aria-labelledby="h-pflicht">
+<h2 id="h-pflicht">Wer muss Arbeitszeiten aufzeichnen?</h2>
+<p>Für einige Gruppen ist der Stundenzettel ausdrücklich Pflicht. Nach dem Mindestlohngesetz müssen Arbeitgeber Beginn, Ende und Dauer der täglichen Arbeitszeit aufzeichnen</p>
+<ul>
+<li>für <strong>Minijobber</strong> (außer in Privathaushalten) und</li>
+<li>in Branchen, die als anfällig für Schwarzarbeit gelten, zum Beispiel Bau, Gastronomie, Gebäudereinigung und Speditionen.</li>
+</ul>
+<p>Die Aufzeichnung muss <strong>spätestens sieben Tage nach dem Arbeitstag</strong> vorliegen und <strong>mindestens zwei Jahre</strong> aufbewahrt werden. Unabhängig davon verlangt das Arbeitszeitgesetz, Arbeitszeit über acht Stunden am Werktag festzuhalten.</p>
+<p>Darüber hinaus hat das Bundesarbeitsgericht 2022 entschieden, dass Arbeitgeber die Arbeitszeit aller Beschäftigten erfassen müssen. Ein Gesetz, das dafür die elektronische Form vorschreibt, ist geplant, war bei Redaktionsschluss aber noch nicht in Kraft. Bis dahin ist die Form frei, ein Stundenzettel auf Papier oder in Excel genügt.</p>
+</section>
+
+<section aria-labelledby="h-ausfuellen">
+<h2 id="h-ausfuellen">Stundenzettel richtig ausfüllen</h2>
+<ol>
+<li><strong>Jeden Arbeitstag eintragen</strong>, am besten noch am selben Tag. Uhrzeiten auf die Minute genau, nicht gerundet.</li>
+<li><strong>Pause abziehen.</strong> Pausen zählen nicht zur Arbeitszeit. Vorgeschrieben sind mindestens {{BREAK1_MIN}} Minuten bei mehr als {{BREAK1_H}} Stunden Arbeit und {{BREAK2_MIN}} Minuten bei mehr als {{BREAK2_H}} Stunden.</li>
+<li><strong>Stunden ausrechnen:</strong> Ende minus Beginn minus Pause. Von 8:00 bis 16:30 Uhr mit 30 Minuten Pause sind das 8 Stunden.</li>
+<li><strong>Freie Tage kennzeichnen:</strong> Urlaub, Krankheit und Feiertage in die Bemerkung schreiben. So ist später klar, warum keine Zeiten eingetragen sind.</li>
+<li><strong>Am Monatsende summieren</strong> und den Zettel dem Arbeitgeber geben. Eine Kopie für die eigenen Unterlagen schadet nie.</li>
+</ol>
+<p>Für die Lohnabrechnung werden Stunden oft als Dezimalzahl gebraucht: 7 Stunden 45 Minuten sind 7,75 Stunden. Das rechnet der <a href="/industrieminuten-rechner">Industrieminuten-Rechner</a> um. Wie viele Stunden dein Monat laut Vertrag haben sollte, zeigt der <a href="/monatsstunden-rechner">Monatsstunden-Rechner</a>.</p>
+</section>
+
+<section aria-labelledby="h-online">
+<h2 id="h-online">Stundenzettel online ausfüllen</h2>
+<p>Wer nicht mit Stift und Taschenrechner arbeiten will, füllt den Stundenzettel im <a href="/">Arbeitszeitrechner</a> aus. In der Monatsansicht trägst du Beginn, Ende und Pause ein oder stempelst mit „Kommen“ und „Gehen“. Der Rechner zieht Pausen ab, prüft die gesetzlichen Mindestpausen, zählt Überstunden und rechnet auf Wunsch den Lohn aus. Den fertigen Stundenzettel lädst du als PDF, Excel oder CSV herunter.</p>
+<p>Deine Einträge bleiben dabei auf deinem Gerät gespeichert. Es gibt kein Konto und keine Übertragung an einen Server.</p>
+</section>
+
+<section aria-labelledby="h-faq" id="faq">
+<h2 id="h-faq">Häufige Fragen</h2>
+{{FAQ_HTML}}
+</section>
+
+{{TOOL_CARDS}}
+
+<section aria-labelledby="h-recht" class="legal-note">
+<h2 id="h-recht">Rechtshinweis und Quellen</h2>
+<p>Alle Angaben ohne Gewähr und keine Rechtsberatung. Welche Aufzeichnungen in deinem Fall nötig sind, hängt von Branche, Vertrag und Tarifvertrag ab.</p>
+<ul class="sources">
+<li><a href="https://www.gesetze-im-internet.de/milog/__17.html" rel="noopener">§ 17 Mindestlohngesetz: Erstellen und Bereithalten von Dokumenten</a></li>
+<li><a href="https://www.gesetze-im-internet.de/arbzg/__16.html" rel="noopener">§ 16 Arbeitszeitgesetz: Aushang und Arbeitszeitnachweise</a></li>
+<li><a href="https://www.gesetze-im-internet.de/arbzg/__4.html" rel="noopener">§ 4 Arbeitszeitgesetz: Ruhepausen</a></li>
+</ul>
+{{ABOUT}}
+<p class="stand">Stand: {{STAND}}</p>
+</section>
+</article>
+</div>
+</main>
+
+{{FOOTER}}
+<script type="module" src="{{ASSETS}}/vorlage.js"></script>
+</body>
+</html>

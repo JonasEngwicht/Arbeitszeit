@@ -1,6 +1,6 @@
 // Export: CSV, Excel (.xlsx) und PDF – ohne externe Bibliotheken.
 // Wird erst beim Klick auf „Export“ geladen.
-import { formatHM, formatDecimal, formatEuro, MONTHS, WEEKDAYS_SHORT, daysInMonth } from './core.js';
+import { formatHM, formatDecimal, formatEuro, MONTHS, WEEKDAYS_SHORT, daysInMonth, holidays } from './core.js';
 
 const slug = (s) => String(s).toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -286,6 +286,11 @@ function pdf(d) {
   text(320, sy - 12, 'Datum, Unterschrift Arbeitgeber/in', { size: 8.5 });
   text(40, 30, 'Erstellt mit derarbeitszeitrechner.de – Angaben ohne Gewähr.', { size: 7.5 });
 
+  return pdfFile(ops, `Stundenzettel ${d.title}`);
+}
+
+// Baut aus den Zeichenbefehlen einer A4-Seite die PDF-Datei
+function pdfFile(ops, title) {
   const content = ops.join('\n');
   const objs = [
     '<< /Type /Catalog /Pages 2 0 R >>',
@@ -294,7 +299,7 @@ function pdf(d) {
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
     `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-    `<< /Title ${pdfStr(`Stundenzettel ${d.title}`)} /Producer (derarbeitszeitrechner.de) >>`,
+    `<< /Title ${pdfStr(title)} /Producer (derarbeitszeitrechner.de) >>`,
   ];
   let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';
   const offsets = [];
@@ -305,4 +310,107 @@ function pdf(d) {
   const bytes = new Uint8Array(out.length);
   for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xff;
   return new Blob([bytes], { type: 'application/pdf' });
+}
+
+
+/* ---------- Leerer Stundenzettel für einen Monat (Seite /stundenzettel-vorlage) ---------- */
+
+// Tage eines Monats mit Wochentag, Wochenende und Feiertag des Bundeslands (ohne Bundesland: bundesweite Feiertage)
+export function sheetDays(year, month, state = '') {
+  const hol = holidays(year, state);
+  const days = [];
+  for (let d = 1; d <= daysInMonth(year, month); d++) {
+    const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const wd = new Date(year, month - 1, d).getDay();
+    days.push({ iso, day: d, dateDe: `${String(d).padStart(2, '0')}.${String(month).padStart(2, '0')}.`, weekday: WEEKDAYS_SHORT[wd], weekend: wd === 0 || wd === 6, holiday: hol[iso] || '' });
+  }
+  return days;
+}
+
+// opts: { year, month, state, stateName, name, employer }
+export function blankSheet(kind, opts) {
+  const base = `stundenzettel-vorlage-${opts.year}-${String(opts.month).padStart(2, '0')}${opts.state ? `-${opts.state.toLowerCase()}` : ''}`;
+  if (kind === 'pdf') return { name: `${base}.pdf`, blob: pdfBlank(opts) };
+  if (kind === 'xlsx') return { name: `${base}.xlsx`, blob: xlsxBlank(opts) };
+  throw new Error(`Unbekanntes Format: ${kind}`);
+}
+
+function pdfBlank({ year, month, state = '', stateName = '', name = '', employer = '' }) {
+  const ops = [];
+  const text = (x, y, str, { size = 9.5, bold = false } = {}) => ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td ${pdfStr(str)} Tj ET`);
+  const line = (x1, y1, x2, y2, w = 0.5, gray = 0.55) => ops.push(`${gray} G ${w} w ${x1} ${y1} m ${x2} ${y2} l S`);
+  const rect = (x, y, w, h, gray) => ops.push(`${gray} g ${x} ${y} ${w} ${h} re f 0 g`);
+  const title = `Stundenzettel ${MONTHS[month - 1]} ${year}`;
+  const clip = (str, n) => (String(str).length > n ? `${String(str).slice(0, n - 1)}…` : String(str));
+
+  text(40, 800, title, { size: 17, bold: true });
+  if (stateName) text(40, 786, `Feiertage: ${stateName}`, { size: 8.5 });
+  text(40, 766, 'Name:', { size: 10 });
+  if (name) text(74, 766, clip(name, 34), { size: 10 }); else line(74, 764, 270, 764, 0.6, 0.3);
+  text(300, 766, 'Arbeitgeber:', { size: 10 });
+  if (employer) text(362, 766, clip(employer, 34), { size: 10 }); else line(362, 764, 555, 764, 0.6, 0.3);
+
+  // Spalten: linke Kante und Überschrift
+  const cols = [[36, 'Datum'], [84, 'Tag'], [112, 'Beginn'], [176, 'Ende'], [240, 'Pause'], [304, 'Stunden'], [368, 'Bemerkung']];
+  const right = 559;
+  const rowH = 18;
+  const days = sheetDays(year, month, state);
+  const top = 748;
+  rect(36, top - 5, right - 36, rowH, 0.86);
+  for (const [x, k] of cols) text(x + 4, top, k, { bold: true, size: 9 });
+  let y = top - rowH;
+  for (const d of days) {
+    if (d.weekend || d.holiday) rect(36, y - 5, right - 36, rowH, 0.94);
+    text(cols[0][0] + 4, y, d.dateDe);
+    text(cols[1][0] + 4, y, d.weekday);
+    if (d.holiday) text(cols[6][0] + 4, y, clip(d.holiday, 36), { size: 8.5 });
+    y -= rowH;
+  }
+  // Summenzeile
+  text(cols[0][0] + 4, y, 'Summe', { bold: true, size: 10 });
+  const bottom = y - 5;
+  // Raster: waagerechte und senkrechte Linien
+  for (let i = 0; i <= days.length + 2; i++) line(36, top - 5 + rowH - i * rowH, right, top - 5 + rowH - i * rowH, i === 0 || i >= days.length + 1 ? 0.8 : 0.3, i === 0 || i >= days.length + 1 ? 0.2 : 0.7);
+  for (const [x] of cols) line(x, top - 5 + rowH, x, bottom, 0.3, 0.7);
+  line(right, top - 5 + rowH, right, bottom, 0.3, 0.7);
+
+  const sy = Math.max(bottom - 46, 62);
+  line(40, sy, 270, sy, 0.8, 0);
+  line(320, sy, 555, sy, 0.8, 0);
+  text(40, sy - 11, 'Datum, Unterschrift Arbeitnehmer/in', { size: 8.5 });
+  text(320, sy - 11, 'Datum, Unterschrift Arbeitgeber/in', { size: 8.5 });
+  text(40, 26, 'Pause in Minuten, Stunden ohne Pause. Vorlage von derarbeitszeitrechner.de – kostenlos, ohne Gewähr.', { size: 7.5 });
+  return pdfFile(ops, title);
+}
+
+function xlsxBlank({ year, month, state = '', stateName = '', name = '', employer = '' }) {
+  const H = (v) => ({ v, s: S.head });
+  const rows = [[H('Datum'), H('Tag'), H('Beginn'), H('Ende'), H('Pause (Min.)'), H('Arbeitszeit'), H('Dezimal'), H('Bemerkung')]];
+  const days = sheetDays(year, month, state);
+  let workdays = 0;
+  days.forEach((d, i) => {
+    if (!d.weekend && !d.holiday) workdays++;
+    const r = i + 2;
+    rows.push([
+      { v: excelDate(d.iso), s: S.date }, d.weekday, { v: '', s: S.inputTime }, { v: '', s: S.inputTime }, { v: '', s: S.input },
+      { f: `IF(OR(C${r}="",D${r}=""),"",MOD(D${r}-C${r},1)-N(E${r})/1440)`, s: S.dur },
+      { f: `IF(F${r}="","",F${r}*24)`, s: S.dec }, d.holiday ? { v: d.holiday, s: S.input } : { v: '', s: S.input },
+    ]);
+  });
+  const last = days.length + 1;
+  rows.push(null);
+  const sumR = rows.length + 1;
+  rows.push([{ v: 'Summe', s: S.bold }, '', '', '', '', { f: `SUM(F2:F${last})`, s: S.boldDur }, { f: `SUM(G2:G${last})`, s: S.boldDec }]);
+  rows.push([{ v: 'Wochenstunden (Soll)', s: S.bold }, '', '', '', '', '', { v: 40, s: S.input }]);
+  rows.push([{ v: `Soll (${workdays} Arbeitstage Mo–Fr${stateName ? `, Feiertage ${stateName}` : ''})`, s: S.bold }, '', '', '', '', '', { f: `G${sumR + 1}/5*${workdays}`, s: S.boldDec }]);
+  rows.push([{ v: 'Saldo (dezimal)', s: S.bold }, '', '', '', '', '', { f: `G${sumR}-G${sumR + 2}`, s: S.boldDec }]);
+  rows.push([{ v: 'Stundenlohn (€)', s: S.bold }, '', '', '', '', '', { v: '', s: S.input }]);
+  rows.push([{ v: 'Brutto', s: S.bold }, '', '', '', '', '', { f: `IF(G${sumR + 4}="","",ROUND(G${sumR}*G${sumR + 4},2))`, s: S.boldEur }]);
+  rows.push(null);
+  rows.push([{ v: 'Name', s: S.bold }, '', { v: name, s: S.input }]);
+  rows.push([{ v: 'Arbeitgeber', s: S.bold }, '', { v: employer, s: S.input }]);
+  rows.push(null);
+  rows.push(['Gelbe Felder ausfüllen: Uhrzeiten als 08:00, Pause in Minuten. Nachtschichten werden automatisch erkannt.']);
+  rows.push(['Vorlage von derarbeitszeitrechner.de – kostenlos, ohne Gewähr.']);
+  return workbook([{ name: `${MONTHS[month - 1]} ${year}`, rows, widths: [12, 6, 9, 9, 12, 12, 10, 28] }]);
 }
