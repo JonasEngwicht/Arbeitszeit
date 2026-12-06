@@ -13,7 +13,8 @@
     { "name": "Stundenlohnrechner", "url": "/stundenlohnrechner" },
     { "name": "Brutto-Netto-Rechner", "url": "/brutto-netto-rechner" },
     { "name": "Industrieminuten-Rechner", "url": "/industrieminuten-rechner" },
-    { "name": "Monatsstunden-Rechner", "url": "/monatsstunden-rechner" }
+    { "name": "Monatsstunden-Rechner", "url": "/monatsstunden-rechner" },
+    { "name": "Mindestlohn-Rechner", "url": "/mindestlohn-rechner" }
   ],
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

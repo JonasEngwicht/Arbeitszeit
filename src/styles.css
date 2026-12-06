@@ -422,3 +422,5 @@ h1{font-weight:800;letter-spacing:-.025em}
 .answers{padding-left:1.2em}
 .answers li{margin:5px 0;max-width:none}
 @media (max-width:520px){.tight{font-size:13.5px}.tight th,.tight td{padding:7px 5px}.tight th{font-size:12.5px}}
+/* Mindestlohn-Rechner */
+.notes.plain{margin:8px 0 0}

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   calcDay, formatHM, formatDecimal, formatEuro, weeklyToMonthly, toIso, parseIso, MONTHS,
   salaryToHourly, salaryInfo, wageInfo, minijobMaxHours, wageCents,
-  monthHoursInfo, monthlyToWeeklyHours, monthTarget,
+  monthHoursInfo, monthlyToWeeklyHours, monthTarget, hourlyToSalary, minWageAt, minijobAt,
 } from '../src/js/core.js';
 import { LAW, STATES } from '../src/js/config.js';
 import { netSalary, grossForNet, TAX_YEARS, taxYears, taxYearFor, MIDIJOB_MAX } from '../src/js/netto.js';
@@ -16,6 +16,8 @@ import { faqStundenlohn } from '../src/faq-stundenlohn.mjs';
 import { faqBruttoNetto } from '../src/faq-brutto-netto.mjs';
 import { faqIndustrie } from '../src/faq-industrie.mjs';
 import { faqMonat } from '../src/faq-monat.mjs';
+import { faqMindestlohn } from '../src/faq-mindestlohn.mjs';
+import { MINDESTLOHN_HISTORY } from '../src/mindestlohn-data.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = (p) => join(root, 'src', p);
@@ -81,6 +83,7 @@ const TOOLS = [
   { path: '/stundenlohnrechner', label: 'Stundenlohnrechner', desc: 'Monatsgehalt in Stundenlohn umrechnen und zurück – mit Mindestlohn-Check und Netto-Schätzung.', icon: ic('<path d="M17 7a6 6 0 1 0 0 10"/><path d="M5 10h8M5 14h8"/>') },
   { path: '/brutto-netto-rechner', label: 'Brutto-Netto-Rechner', desc: 'Nettogehalt aus Monatsgehalt oder Stundenlohn – mit Steuerklasse, Bundesland und allen Abzügen.', icon: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>') },
   { path: '/industrieminuten-rechner', label: 'Industrieminuten-Rechner', desc: 'Stunden und Minuten in Industriezeit umrechnen und zurück – mit Formel und Tabelle.', icon: ic('<path d="M4 20V10l5 3V10l5 3V5h6v15z"/>') },
+  { path: '/mindestlohn-rechner', label: 'Mindestlohn-Rechner', desc: 'Mindestlohn pro Monat brutto und netto, Gehalt prüfen und Stunden im Minijob berechnen.', icon: ic('<path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/>') },
   { path: '/monatsstunden-rechner', label: 'Monatsstunden-Rechner', desc: 'Wochenstunden in Monatsstunden umrechnen und zurück – mit Tabelle und Soll-Stunden je Kalendermonat.', icon: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>') },
 ];
 const otherTools = (current) => TOOLS.filter((t) => t.path !== current);
@@ -586,6 +589,155 @@ const monPage = fill(monTpl, {
 });
 writeFileSync(join(out, 'monatsstunden-rechner.html'), monPage);
 
+/* ---------- Mindestlohn-Rechner ---------- */
+// Im Mittelpunkt steht der nächste beschlossene Wert, solange einer ansteht; sonst der aktuelle.
+const mlFocus = minWage.next || minWage.cur;
+const mlYear = minWage.next ? Number(minWage.next.from.slice(0, 4)) : year;
+const mlIso = `${mlYear}-07-01`;
+const mlRate = minWageAt(mlIso);
+// Die Werte in config.js und in der Verlaufstabelle müssen übereinstimmen
+for (const item of LAW.minWage) {
+  const h = MINDESTLOHN_HISTORY.find((x) => x.from === item.from);
+  if (!h || h.value !== item.value) throw new Error(`Mindestlohn ${item.from}: config.js und mindestlohn-data.mjs weichen ab`);
+}
+// Minijob-Grenze = Mindestlohn × 130 ÷ 3, aufgerundet auf volle Euro (§ 8 Abs. 1a SGB IV)
+for (const item of LAW.minijobLimit) {
+  const expected = Math.ceil((minWageAt(item.from) * 130) / 3 - 1e-9);
+  if (expected !== item.value) throw new Error(`Minijob-Grenze ${item.from}: ${item.value} passt nicht zur Formel (${expected})`);
+}
+const mlPrevItem = [...MINDESTLOHN_HISTORY].reverse().find((x) => x.from < mlFocus.from) || null;
+const mlPrevYear = mlPrevItem ? mlYear - 1 : null;
+const mlPrevIso = mlPrevItem ? `${mlPrevYear}-07-01` : null;
+const mlPrevRate = mlPrevItem && minWageAt(mlPrevIso) !== mlRate ? minWageAt(mlPrevIso) : null;
+const mlWage = (h, iso = mlIso) => wageInfo({ rate: minWageAt(iso), weeklyHours: h, iso });
+const mlNet = (h, extra = {}, iso = mlIso) => {
+  const w = mlWage(h, iso);
+  return netSalary({ year: Number(iso.slice(0, 4)), grossMonthly: w.monthly, minijobLimit: w.minijobLimit, ...extra });
+};
+const ml40 = mlWage(40);
+const mlNet40 = mlNet(40);
+const mlTP = TAX_YEARS[mlNet40.year];
+const mlLimit = minijobAt(mlIso);
+const mlMax = minijobMaxHours(mlRate, mlIso);
+const mlMaxWeek = Math.floor(((mlMax * 3) / 13) * 10) / 10;
+const pctText = (v) => `${v.toFixed(1).replace('.', ',')} %`;
+const mlNetCell = (r) => (r.zone === 'minijob' ? 'Minijob' : `${r.zone === 'midijob' ? 'mind. ' : ''}${cents(r.net)}`);
+let mlRows = '';
+for (const h of [10, 15, 20, 25, 30, 32, 35, 37.5, 38.5, 39, 40]) {
+  const w = mlWage(h);
+  const prev = mlPrevRate ? mlWage(h, mlPrevIso) : null;
+  mlRows += `<tr><td>${hTrim(h)} h</td><td>${euro(w.monthly)}</td>${prev ? `<td>+${euro(w.monthly - prev.monthly)}</td>` : ''}<td>${mlNetCell(mlNet(h))}</td></tr>`;
+}
+const mlDraftText = mlTP.draft ? ` Das Netto für ${mlNet40.year} ist nach dem Entwurf des Bundesfinanzministeriums gerechnet und vorläufig.` : '';
+let mlCompare = '';
+let mlPrevSentence = '';
+let mlMinijobPrev = '';
+const mlPreNotes = [];
+if (mlPrevRate) {
+  const p40 = mlWage(40, mlPrevIso);
+  const pNet40 = mlNet(40, {}, mlPrevIso);
+  const pLimit = minijobAt(mlPrevIso);
+  const diff = mlRate - mlPrevRate;
+  mlPrevSentence = minWage.next
+    ? ` Bis dahin gilt der Mindestlohn von ${euro(mlPrevRate)}. Die Erhöhung beträgt ${euro(diff)} pro Stunde, das sind ${pctText((diff / mlPrevRate) * 100)} mehr.`
+    : ` Zuvor lag er bei ${euro(mlPrevRate)}; die Erhöhung beträgt ${euro(diff)} pro Stunde oder ${pctText((diff / mlPrevRate) * 100)}.`;
+  mlMinijobPrev = ` ${mlPrevYear} liegt die Grenze bei ${euroShort(pLimit)}.`;
+  mlCompare = `<div class="table-wrap">
+<table class="first-b tight">
+<caption>Mindestlohn ${mlPrevYear} und ${mlYear} im Vergleich</caption>
+<thead><tr><th scope="col"></th><th scope="col">${mlPrevYear}</th><th scope="col">${mlYear}</th><th scope="col">Mehr</th></tr></thead>
+<tbody>
+<tr><td>Pro Stunde</td><td>${euro(mlPrevRate)}</td><td>${euro(mlRate)}</td><td>+${euro(diff)}</td></tr>
+<tr><td>Monat (40 h)</td><td>${euro(p40.monthly)}</td><td>${euro(ml40.monthly)}</td><td>+${euro(ml40.monthly - p40.monthly)}</td></tr>
+<tr><td>Netto (40 h, Stkl. I)</td><td>${cents(pNet40.net)}</td><td>${cents(mlNet40.net)}</td><td>+${cents(mlNet40.net - pNet40.net)}</td></tr>
+<tr><td>Minijob</td><td>${euroShort(pLimit)}</td><td>${euroShort(mlLimit)}</td><td>+${euroShort(mlLimit - pLimit)}</td></tr>
+</tbody>
+</table>
+</div>`;
+  mlPreNotes.push(`<li class="note ok">+${euro(ml40.monthly - p40.monthly)} brutto im Monat gegenüber ${mlPrevYear} (${euro(mlPrevRate)} pro Stunde, ${euro(p40.monthly)} im Monat).</li>`);
+}
+if (mlTP.draft) mlPreNotes.push(`<li class="note warn">Netto ${mlNet40.year} vorläufig: gerechnet nach dem Entwurf des Bundesfinanzministeriums.</li>`);
+const mlCheckAmount = 2400;
+const mlCheck = salaryInfo({ amount: mlCheckAmount, weeklyHours: 40, iso: mlIso });
+const mlCheckDiff = Math.round((mlCheck.rate - mlCheck.minWage) * 100) / 100;
+const mlSince = minWage.next ? `ab dem ${dateDe(mlFocus.from)}` : `seit dem ${dateDe(mlFocus.from)}`;
+const mlValues = {
+  year: String(mlYear), rate: euro(mlRate), sinceText: mlSince, prevText: mlPrevSentence,
+  month40: euro(ml40.monthly), month35: euro(mlWage(35).monthly), month30: euro(mlWage(30).monthly), month20: euro(mlWage(20).monthly),
+  net40: cents(mlNet40.net), netHour40: cents(Math.round(mlNet40.net / monthHours(40))), draftText: mlDraftText,
+  minijob: euroShort(mlLimit), minijobHours: dec1(mlMax), minijobHoursWeek: dec1(mlMaxWeek),
+};
+const faqMl = faqMindestlohn(mlValues);
+const mlTitle = `Mindestlohn ${mlYear}: Rechner für brutto, netto & Minijob`;
+const mlDescription = `Mindestlohn ${mlYear}: ${euro(mlRate)} pro Stunde${minWage.next ? ' ab 1. Januar' : ''}. Rechner für den Monatslohn brutto und netto, Tabelle nach Wochenstunden und Stunden im Minijob.`;
+checkMeta(mlTitle, mlDescription);
+const mlTpl = readFileSync(src('mindestlohn-rechner.html'), 'utf8');
+const mlYears = [...new Set(LAW.minWage.map((x) => Number(x.from.slice(0, 4))).concat(year, mlYear))].filter((y) => y >= Number(LAW.minWage[0].from.slice(0, 4))).sort();
+const mlPage = fill(mlTpl, {
+  URL: site.url,
+  ASSETS: assetsPath,
+  CSS: css,
+  HEAD_COMMON: headCommon,
+  HEADER: header('/mindestlohn-rechner'),
+  FOOTER: footer('kostenloser Mindestlohn-Rechner'),
+  TOC: tocFor(mlTpl.replace(/\{\{YEAR\}\}/g, String(mlYear))),
+  TOOL_CARDS: toolCards('/mindestlohn-rechner'),
+  ABOUT: about('Mindestlohn und Minijob-Grenze sind mit Gültigkeitsdatum hinterlegt; das Netto rechnet der Rechenkern des Brutto-Netto-Rechners nach dem Programmablaufplan des Bundesfinanzministeriums.'),
+  JSONLD: jsonldString(pageGraph({
+    path: '/mindestlohn-rechner',
+    title: mlTitle,
+    description: mlDescription,
+    faq: faqMl,
+    crumb: 'Mindestlohn-Rechner',
+    app: {
+      name: `Mindestlohn-Rechner ${mlYear}`,
+      description: mlDescription,
+      applicationCategory: 'FinanceApplication',
+      featureList: 'Mindestlohn pro Monat nach Wochenstunden, brutto und netto, Vergleich mit dem Vorjahr, Gehalt gegen den Mindestlohn prüfen, mögliche Stunden im Minijob, Entwicklung des Mindestlohns seit 2015',
+    },
+  })),
+  TITLE: esc(mlTitle),
+  DESCRIPTION: esc(mlDescription),
+  STAND: site.stand,
+  FAQ_HTML: renderFaq(faqMl),
+  YEAR: String(mlYear),
+  YEAR_OPTIONS: mlYears.map((y) => `<option value="${y}"${y === mlYear ? ' selected' : ''}>${y}</option>`).join(''),
+  RATE: euro(mlRate),
+  RATE_RAW: mlRate.toFixed(2).replace('.', ','),
+  MONTH40: euro(ml40.monthly),
+  YEAR40: euro(ml40.yearly),
+  NET40: cents(mlNet40.net),
+  NET_HOUR40: mlValues.netHour40,
+  TAX40: cents(mlNet40.taxes),
+  SOCIAL40: cents(mlNet40.social),
+  NET40_3: cents(mlNet(40, { taxClass: 3 }).net),
+  NET40_5: cents(mlNet(40, { taxClass: 5 }).net),
+  PRE_NOTES: mlPreNotes.join(''),
+  CHECK_RAW: String(mlCheckAmount),
+  CHECK_OUT: `${euro(mlCheck.monthly)} bei 40 Wochenstunden = ${euro(mlCheck.rate)} pro Stunde`,
+  CHECK_NOTES: mlCheck.belowMinWage
+    ? `<li class="note warn">Das liegt ${euro(Math.abs(mlCheckDiff))} pro Stunde unter dem Mindestlohn ${mlYear} von ${euro(mlRate)}. Bei 40 Wochenstunden sind mindestens ${euro(hourlyToSalary(mlRate, 40))} im Monat nötig.</li>`
+    : `<li class="note ok">Das liegt ${euro(mlCheckDiff)} pro Stunde über dem Mindestlohn ${mlYear} von ${euro(mlRate)}.</li>`,
+  MINIJOB: euroShort(mlLimit),
+  MINIJOB_C: euro(mlLimit),
+  MINIJOB_HOURS: dec1(mlMax),
+  MINIJOB_HOURS_WEEK: dec1(mlMaxWeek),
+  MINIJOB_PREV: mlMinijobPrev,
+  MIDIJOB: euroShort(MIDIJOB_MAX),
+  SINCE_TEXT: mlSince,
+  PREV_SENTENCE: mlPrevSentence,
+  COMPARE_TABLE: mlCompare,
+  PREV_TH: mlPrevRate ? `<th scope="col">Mehr als ${mlPrevYear}</th>` : '',
+  MONTH_TABLE: mlRows,
+  DRAFT_HINT: mlTP.draft ? ` Netto ${mlNet40.year} vorläufig.` : '',
+  DRAFT_SENTENCE: mlDraftText,
+  FIRST_RATE: euro(MINDESTLOHN_HISTORY[0].value),
+  RISE_PCT: `rund ${Math.round((mlRate / MINDESTLOHN_HISTORY[0].value - 1) * 100)} %`,
+  HISTORY_TABLE: MINDESTLOHN_HISTORY.filter((x) => x.from <= mlFocus.from).reverse().map((x) => `<tr><td>${dateDe(x.from)}</td><td>${euro(x.value)}</td><td>${euro(hourlyToSalary(x.value, 40))}</td></tr>`).join(''),
+  SOURCE_PAP: esc(`Netto: ${mlTP.source}`),
+});
+writeFileSync(join(out, 'mindestlohn-rechner.html'), mlPage);
+
 /* ---------- Unterseiten ---------- */
 function page({ title, description, body, robots = 'index,follow', path }) {
   return `<!doctype html>
@@ -655,7 +807,7 @@ ${TOOLS.map((t) => `<url><loc>${site.url}${t.path}</loc><lastmod>${lastmod}</las
 /* ---------- Service Worker (offline) ---------- */
 const precache = [...TOOLS.map((t) => t.path), ...jsFiles.map((f) => `${assetsPath}/${f}`), '/favicon.svg', '/icon-192.png', '/site.webmanifest'];
 writeFileSync(join(out, 'sw.js'), `// automatisch erzeugt von scripts/build.mjs
-const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).update(monPage).digest('hex').slice(0, 8)}';
+const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).update(monPage).update(mlPage).digest('hex').slice(0, 8)}';
 const PRECACHE = ${JSON.stringify(precache)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
