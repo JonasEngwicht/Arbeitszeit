@@ -113,7 +113,7 @@ const header = (current) => {
   <div class="wrap top-in">
     ${brand}
     <details class="allnav">
-      <summary aria-label="Menü: Alle Rechner">${navIcon}<span class="an-long">Alle Rechner</span><span class="an-short">Menü</span>${chevIcon}</summary>
+      <summary aria-label="Menü: Alle Rechner">${navIcon}<span class="an-long">Alle Rechner</span> <span class="an-short">Menü</span>${chevIcon}</summary>
       <nav class="allnav-panel" aria-label="Alle Rechner">${TOOLS.map((t) => `<a href="${t.path}"${cur(t)}>${t.icon}<span>${t.label}</span></a>`).join('')}</nav>
     </details>
     <nav class="topnav" aria-label="Schnellzugriff">${pills.map((t) => `<a href="${t.path}"${cur(t)}>${t.label}</a>`).join('')}</nav>

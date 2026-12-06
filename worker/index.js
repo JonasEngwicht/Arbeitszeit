@@ -1,4 +1,6 @@
 // Cloudflare Worker: Weiterleitungen + Sicherheits-/Cache-Header, danach statische Dateien.
+import { INDEXNOW_KEY, INDEXNOW_KEY_PATH, submitChanged } from './indexnow.js';
+
 const MAIN = 'derarbeitszeitrechner.de';
 const REDIRECT_HOSTS = new Set(['www.derarbeitszeitrechner.de', 'derstundenrechner.de', 'www.derstundenrechner.de']);
 
@@ -42,6 +44,10 @@ export default {
       url.port = '';
       return Response.redirect(url.toString(), 301);
     }
+    // Schlüsseldatei für IndexNow (siehe worker/indexnow.js)
+    if (url.pathname === INDEXNOW_KEY_PATH) {
+      return new Response(INDEXNOW_KEY, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400', 'X-Robots-Tag': 'noindex' } });
+    }
     // Saubere URLs: /index.html → /, /impressum.html → /impressum
     if (url.pathname === '/index.html') return Response.redirect(new URL('/', url).toString(), 301);
     const alias = ALIASES[url.pathname.toLowerCase().replace(/(\.html|\/)$/, '')];
@@ -56,5 +62,21 @@ export default {
     else out.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
     if (url.hostname.endsWith('.workers.dev')) out.headers.set('X-Robots-Tag', 'noindex');
     return out;
+  },
+
+  // Täglicher Cron: am Vortag geänderte Seiten per IndexNow melden
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil((async () => {
+      try {
+        const sitemap = await env.ASSETS.fetch(new Request(`https://${MAIN}/sitemap.xml`));
+        if (!sitemap.ok) throw new Error(`sitemap.xml: HTTP ${sitemap.status}`);
+        const r = await submitChanged({ host: MAIN, sitemapXml: await sitemap.text() });
+        if (r.status === null) console.log(`IndexNow: keine Änderungen am ${r.day}`);
+        else if (r.status === 200 || r.status === 202) console.log(`IndexNow: ${r.urls.length} Seiten vom ${r.day} gemeldet (HTTP ${r.status})`);
+        else console.error(`IndexNow: Meldung für ${r.day} abgelehnt (HTTP ${r.status})`);
+      } catch (e) {
+        console.error(`IndexNow: ${e && e.message ? e.message : e}`);
+      }
+    })());
   },
 };
