@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="canonical" href="{{URL}}/monatsstunden-rechner">
+{{HEAD_COMMON}}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:site_name" content="derarbeitszeitrechner.de">
+<meta property="og:title" content="{{TITLE}}">
+<meta property="og:description" content="{{DESCRIPTION}}">
+<meta property="og:url" content="{{URL}}/monatsstunden-rechner">
+<meta property="og:image" content="{{URL}}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="modulepreload" href="{{ASSETS}}/core.js">
+<link rel="modulepreload" href="{{ASSETS}}/config.js">
+<style>{{CSS}}</style>
+<script type="application/ld+json">{{JSONLD}}</script>
+</head>
+<body>
+<a class="skip" href="#rechner">Zum Rechner springen</a>
+{{HEADER}}
+
+<main id="main">
+<section class="hero" id="rechner" aria-labelledby="h1">
+  <div class="wrap">
+    <h1 id="h1">Monatsstunden-Rechner</h1>
+    <p class="sub">Wochenstunden in Monatsstunden umrechnen und zurück – mit Tabelle, Formel und den Soll-Stunden für jeden Kalendermonat</p>
+
+    <div class="card calc money">
+      <div class="panel" id="week">
+        <h2 class="h-small">Wochenstunden in Monatsstunden umrechnen</h2>
+        <div class="times">
+          <div class="field">
+            <label for="w-hours">Stunden pro Woche</label>
+            <input id="w-hours" class="in in-time" type="text" inputmode="decimal" autocomplete="off" value="40">
+          </div>
+          <div class="field">
+            <label for="w-days">Arbeitstage pro Woche</label>
+            <select id="w-days" class="in in-sel"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option></select>
+          </div>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="res-main">
+            <div>
+              <div class="res-label">Stunden im Monat</div>
+              <div class="res-big"><span id="w-out">{{EX_MONTHLY}} h</span></div>
+              <div class="res-dec" id="w-detail">40 Stunden pro Woche = {{EX_MONTHLY_HM}} Stunden im Monat</div>
+            </div>
+            <button type="button" class="btn-ghost copy" id="w-copy" aria-label="Monatsstunden kopieren">Kopieren</button>
+          </div>
+          <dl class="res-facts">
+            <div><dt>Pro Jahr</dt><dd id="w-year">{{EX_YEARLY}} h</dd></div>
+            <div><dt>Pro Arbeitstag</dt><dd id="w-day">{{EX_DAILY}} h</dd></div>
+            <div><dt>Mit Faktor 4,33</dt><dd id="w-433">{{EX_433}} h</dd></div>
+            <div><dt>Mit Faktor 4,35</dt><dd id="w-435">{{EX_435}} h</dd></div>
+          </dl>
+        </div>
+        <p class="hint">Durchschnitt über das Jahr: Wochenstunden × 13 ÷ 3 (entspricht 4,33 Wochen pro Monat).</p>
+      </div>
+
+      <div class="panel" id="back">
+        <h2 class="h-small">Monatsstunden in Wochenstunden umrechnen</h2>
+        <div class="conv">
+          <div class="field">
+            <label for="m-hours">Stunden im Monat</label>
+            <input id="m-hours" class="in" type="text" inputmode="decimal" autocomplete="off" value="130">
+          </div>
+        </div>
+        <p class="net-out" id="m-out" aria-live="polite">130 Stunden im Monat = {{EX_BACK}} Stunden pro Woche ({{EX_BACK_DAY}} h pro Tag bei 5 Arbeitstagen)</p>
+      </div>
+
+      <div class="panel" id="cal">
+        <h2 class="h-small">Soll-Stunden im Kalendermonat</h2>
+        <div class="bn-grid">
+          <div class="field">
+            <label for="k-month">Monat</label>
+            <select id="k-month" class="in">{{MONTH_OPTIONS}}</select>
+          </div>
+          <div class="field">
+            <label for="k-year">Jahr</label>
+            <select id="k-year" class="in">{{YEAR_OPTIONS}}</select>
+          </div>
+          <div class="field">
+            <label for="k-hours">Stunden pro Woche</label>
+            <input id="k-hours" class="in in-num" type="text" inputmode="decimal" autocomplete="off" value="40">
+          </div>
+          <div class="field">
+            <label for="k-days">Arbeitstage pro Woche</label>
+            <select id="k-days" class="in"><option value="1">1 (Mo)</option><option value="2">2 (Mo–Di)</option><option value="3">3 (Mo–Mi)</option><option value="4">4 (Mo–Do)</option><option value="5" selected>5 (Mo–Fr)</option><option value="6">6 (Mo–Sa)</option><option value="7">7 (Mo–So)</option></select>
+          </div>
+          <div class="field checks">
+            <label for="k-state">Bundesland (für Feiertage)</label>
+            <select id="k-state" class="in"><option value="" selected>nur bundesweite Feiertage</option>{{STATE_OPTIONS}}</select>
+          </div>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="res-main">
+            <div>
+              <div class="res-label">Soll-Stunden im Monat</div>
+              <div class="res-big"><span id="k-out">{{CAL_HOURS}} h</span></div>
+              <div class="res-dec" id="k-detail">Soll im {{CAL_MONTH}}: {{CAL_WORKDAYS}} Arbeitstage × 8 h = {{CAL_HM}} Stunden</div>
+            </div>
+          </div>
+          <dl class="res-facts">
+            <div><dt>Arbeitstage</dt><dd id="k-workdays">{{CAL_WORKDAYS}}</dd></div>
+            <div><dt>Feiertage an Arbeitstagen</dt><dd id="k-holidays">{{CAL_HOLIDAYS}}</dd></div>
+          </dl>
+          <ul class="notes" id="k-list">{{CAL_LIST}}</ul>
+        </div>
+        <p class="hint">Deine tatsächlichen Zeiten mit Pausen, Urlaub und Überstundenkonto erfasst du im <a href="/">Arbeitszeitrechner</a>.</p>
+      </div>
+
+      <p class="privacy"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"/></svg> Deine Eingaben bleiben auf deinem Gerät. Nichts wird übertragen oder gespeichert.</p>
+    </div>
+    <ul class="trust" aria-label="Vorteile"><li>Kostenlos</li><li>Ohne Anmeldung</li><li>Beide Richtungen</li><li>Mit Feiertagen je Bundesland</li></ul>
+    <p class="disclaimer">Ergebnis ohne Gewähr. Arbeits- und Tarifverträge können einen anderen Faktor festlegen.</p>
+  </div>
+</section>
+
+<div class="wrap content" id="ratgeber">
+<article>
+{{TOC}}
+<section aria-labelledby="h-formel">
+<h2 id="h-formel">Wochenstunden in Monatsstunden umrechnen: die Formel</h2>
+<p>Deine Monatsstunden berechnest du, indem du die Wochenstunden mit 13 multiplizierst und durch 3 teilst. Das entspricht 4,33 Wochen pro Monat:</p>
+<p class="formula"><strong>Monatsstunden = Wochenstunden × 13 ÷ 3</strong><br><strong>Wochenstunden = Monatsstunden × 3 ÷ 13</strong></p>
+<p>Dahinter steckt eine einfache Überlegung: Ein Jahr hat 52 Wochen und 12 Monate, ein Vierteljahr also 13 Wochen und 3 Monate. Beispiel: Bei 40 Stunden pro Woche sind es 40 × 13 ÷ 3 = <strong>{{EX_MONTHLY}} Stunden im Monat</strong>, das sind {{EX_MONTHLY_HM}} Stunden. Im Jahr kommen {{EX_YEARLY}} Stunden zusammen.</p>
+<p>Der Monatsstunden-Rechner oben rechnet live in beide Richtungen. Er zeigt den Durchschnitt über das Jahr – so stehen die Arbeitsstunden im Monat auch in den meisten Arbeitsverträgen und Lohnabrechnungen. Wie viele Stunden ein bestimmter Monat tatsächlich hat, zählt der Kalender-Teil des Rechners.</p>
+</section>
+
+<section aria-labelledby="h-werte">
+<h2 id="h-werte">Wie viele Stunden im Monat? Die häufigsten Wochenstunden</h2>
+<p>Für die gängigsten Arbeitszeiten in Vollzeit und Teilzeit gilt im Durchschnitt:</p>
+<ul class="answers">
+{{ANSWER_LIST}}
+</ul>
+</section>
+
+<section aria-labelledby="h-tabelle">
+<h2 id="h-tabelle">Tabelle: Wochenstunden in Monatsstunden</h2>
+<p>Die Tabelle zeigt für 10 bis 48 Wochenstunden die durchschnittlichen Stunden im Monat – als Dezimalzahl, in Stunden und Minuten und für das ganze Jahr.</p>
+<div class="table-wrap">
+<table class="num-table first-b tight">
+<caption>Wochenstunden in Monatsstunden umrechnen – Tabelle (Wochenstunden × 13 ÷ 3)</caption>
+<thead><tr><th scope="col">Pro Woche</th><th scope="col">Im Monat</th><th scope="col">h:mm</th><th scope="col">Im Jahr</th></tr></thead>
+<tbody>{{HOURS_TABLE}}</tbody>
+</table>
+</div>
+</section>
+
+<section aria-labelledby="h-faktor">
+<h2 id="h-faktor">Faktor 4,33 oder 4,35?</h2>
+<p>Beide Faktoren sind üblich, sie unterscheiden sich nur in der Rundung. <strong>4,33</strong> folgt aus 52 Wochen ÷ 12 Monate. <strong>4,35</strong> rechnet genauer mit 365 Tagen: 365 ÷ 7 ÷ 12 ergibt 4,345 Wochen pro Monat. Dieser Rechner nutzt den ungerundeten Wert 13 ÷ 3 und zeigt die beiden gerundeten Varianten zusätzlich an.</p>
+<div class="table-wrap">
+<table class="num-table first-b tight">
+<caption>Monatsstunden je nach Faktor</caption>
+<thead><tr><th scope="col">Pro Woche</th><th scope="col">× 13 ÷ 3</th><th scope="col">× 4,33</th><th scope="col">× 4,35</th></tr></thead>
+<tbody>{{FACTOR_TABLE}}</tbody>
+</table>
+</div>
+<p>Der Unterschied ist klein, kann aber beim Stundenlohn oder bei der Abrechnung von Überstunden eine Rolle spielen. Maßgeblich ist, was in deinem Arbeitsvertrag oder Tarifvertrag steht. Steht dort nichts, ist der Durchschnitt über 13 Wochen die gängige Rechenweise.</p>
+</section>
+
+<section aria-labelledby="h-kalender">
+<h2 id="h-kalender">Arbeitsstunden im Monat nach Kalender {{CAL_YEAR}}</h2>
+<p>Tatsächlich hat jeder Monat unterschiedlich viele Arbeitstage: Bei einer 5-Tage-Woche sind es je nach Monat und Feiertagen meist 19 bis 23. Die Tabelle zeigt die Arbeitstage von Montag bis Freitag für {{CAL_YEAR}} und die Soll-Stunden bei 40, 35, 30 und 20 Wochenstunden. Berücksichtigt sind die bundesweiten Feiertage.</p>
+<div class="table-wrap">
+<table class="num-table first-b tight">
+<caption>Arbeitstage und Soll-Stunden je Monat {{CAL_YEAR}} bei 40, 35, 30 und 20 Wochenstunden (Montag bis Freitag, bundesweite Feiertage)</caption>
+<thead><tr><th scope="col">Monat</th><th scope="col">Tage</th><th scope="col">40 h</th><th scope="col">35 h</th><th scope="col">30 h</th><th scope="col">20 h</th></tr></thead>
+<tbody>{{YEAR_TABLE}}</tbody>
+</table>
+</div>
+<p>Feiertage wie Fronleichnam, Reformationstag oder Allerheiligen gelten nur in einigen Bundesländern. Wähle im Rechner oben dein Bundesland, dann zieht er sie für den gewählten Monat ab. Im Durchschnitt des Jahres {{CAL_YEAR}} sind es bei 40 Wochenstunden {{CAL_AVG}} Stunden pro Monat – etwas weniger als der Rechenwert von {{EX_MONTHLY}} Stunden, weil Feiertage abgezogen sind.</p>
+</section>
+
+<section aria-labelledby="h-teilzeit">
+<h2 id="h-teilzeit">Monatsstunden in Teilzeit</h2>
+<p>In Teilzeit gilt dieselbe Formel. Bei 20 Stunden pro Woche sind es {{PT20}} Stunden im Monat, bei 25 Stunden {{PT25}} und bei 30 Stunden {{PT30}}. Verteilst du deine Stunden auf weniger Tage, ändert das an den Monatsstunden nichts – nur an der Länge deiner Arbeitstage: 30 Stunden an vier Tagen sind 7,5 Stunden pro Tag.</p>
+<p>Für das Soll eines konkreten Monats kommt es dagegen auf deine Arbeitstage an. Arbeitest du nur von Montag bis Mittwoch, treffen dich Feiertage am Donnerstag oder Freitag nicht. Stelle dafür im Kalender-Teil des Rechners deine Arbeitstage pro Woche ein.</p>
+</section>
+
+<section aria-labelledby="h-lohn">
+<h2 id="h-lohn">Von den Monatsstunden zum Lohn</h2>
+<p>Mit den Monatsstunden rechnest du deinen Stundenlohn in einen Monatslohn um: <strong>Monatslohn = Stundenlohn × Monatsstunden</strong>. Beim Mindestlohn von {{MINWAGE}} und 40 Wochenstunden sind das {{MINWAGE}} × {{EX_MONTHLY}} = <strong>{{MINWAGE_MONTH}} brutto im Monat</strong>.</p>
+<p>Umgekehrt teilst du dein Monatsgehalt durch die Monatsstunden und erhältst deinen Stundenlohn. Das erledigt der <a href="/stundenlohnrechner">Stundenlohnrechner</a> in beide Richtungen. Was davon netto bleibt, zeigt der <a href="/brutto-netto-rechner">Brutto-Netto-Rechner</a>. Stehen auf deiner Abrechnung Dezimalstunden wie 162,5, hilft der <a href="/industrieminuten-rechner">Industrieminuten-Rechner</a> beim Umrechnen in Stunden und Minuten.</p>
+</section>
+
+<section aria-labelledby="h-faq" id="faq">
+<h2 id="h-faq">Häufige Fragen</h2>
+{{FAQ_HTML}}
+</section>
+
+{{TOOL_CARDS}}
+
+<section aria-labelledby="h-recht" class="legal-note">
+<h2 id="h-recht">Hinweis</h2>
+<p>Alle Angaben ohne Gewähr und keine Rechtsberatung. Die durchschnittlichen Monatsstunden sind ein Rechenwert; welche Soll-Stunden für dich gelten, regeln Arbeitsvertrag, Tarifvertrag oder Betriebsvereinbarung. Feiertage sind nach den Feiertagsgesetzen der Länder hinterlegt; regionale Feiertage einzelner Gemeinden sind nicht berücksichtigt.</p>
+{{ABOUT}}
+<p class="stand">Stand: {{STAND}}</p>
+</section>
+</article>
+</div>
+</main>
+
+{{FOOTER}}
+<script type="module" src="{{ASSETS}}/monat.js"></script>
+</body>
+</html>

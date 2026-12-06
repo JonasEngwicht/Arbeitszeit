@@ -6,6 +6,7 @@ import {
   calcDay, parseTime, parseDuration, formatHM, formatDecimal, formatEuro, wageCents, belowMinWage,
   weeklyToMonthly, restViolations, quittingTime, sumRows, monthSummary, weekSummary, isoWeek,
   minutesToIndustry, industryToMinutes, parseNormalTime, parseDecimalHours, spanInfo,
+  weeklyToMonthlyHours, monthlyToWeeklyHours, monthHoursInfo, monthTarget,
 } from '../src/js/core.js';
 
 const codes = (r) => r.warnings.map((w) => w.code);
@@ -320,4 +321,54 @@ test('Industriezeit: Minuten ↔ Industrieminuten, Normalzeit ↔ Dezimal, von�
   assert.equal(spanInfo('22:00', '06:00', 30).nextDay, true);
   assert.equal(spanInfo('08:00', '09:00', 90), null);
   assert.equal(spanInfo('', '09:00', 0), null);
+});
+
+test('Monatsstunden: Wochenstunden × 13 ÷ 3, von Hand nachgerechnet', () => {
+  // 30 × 13 ÷ 3 = 130; 40 × 13 ÷ 3 = 173,33…; 37,5 × 13 ÷ 3 = 162,5; 38,5 × 13 ÷ 3 = 166,83…
+  assert.deepEqual([30, 35, 40, 25, 20, 39, 38, 32, 37.5, 38.5, 15, 18].map(weeklyToMonthlyHours),
+    [130, 151.67, 173.33, 108.33, 86.67, 169, 164.67, 138.67, 162.5, 166.83, 65, 78]);
+  const i = monthHoursInfo(40);
+  assert.equal(i.monthly, 173.33);
+  assert.equal(i.monthlyMinutes, 10400); // 173:20 h
+  assert.equal(formatHM(i.monthlyMinutes), '173:20');
+  assert.equal(i.yearly, 2080);
+  assert.equal(i.daily, 8);
+  assert.equal(i.factor433, 173.2);
+  assert.equal(i.factor435, 174);
+  assert.equal(monthHoursInfo(30, 4).daily, 7.5);
+  // zurück: 130 h im Monat = 30 h pro Woche; 173,33 → 40
+  assert.equal(monthlyToWeeklyHours(130), 30);
+  assert.equal(monthlyToWeeklyHours(173.33), 40);
+  assert.equal(monthlyToWeeklyHours(86.67), 20);
+  // leere und unsinnige Eingaben
+  assert.equal(weeklyToMonthlyHours(0), null);
+  assert.equal(monthlyToWeeklyHours(null), null);
+  assert.equal(monthHoursInfo(0), null);
+  assert.equal(monthHoursInfo(200), null);
+  assert.equal(monthHoursInfo(40, 0), null);
+});
+
+test('Soll-Stunden im Kalendermonat: Arbeitstage ohne Feiertage, von Hand gezählt', () => {
+  // Dezember 2026: 23 Tage Mo–Fr, 1. Weihnachtstag ist ein Freitag, der 2. ein Samstag → 22 Arbeitstage
+  const dez = monthTarget({ year: 2026, month: 12, weeklyHours: 40 });
+  assert.equal(dez.weekdays, 23);
+  assert.equal(dez.workdays, 22);
+  assert.equal(dez.hours, 176);
+  assert.deepEqual(dez.holidays.map((h) => h.iso), ['2026-12-25']);
+  // Januar 2027: 21 Tage Mo–Fr, Neujahr ist ein Freitag → 20; in Bayern zusätzlich Heilige Drei Könige (Mittwoch) → 19
+  assert.equal(monthTarget({ year: 2027, month: 1, weeklyHours: 40 }).workdays, 20);
+  assert.equal(monthTarget({ year: 2027, month: 1, state: 'BY', weeklyHours: 40 }).workdays, 19);
+  // Mai 2027: 21 Tage Mo–Fr, Himmelfahrt (6.5.) und Pfingstmontag (17.5.) → 19; Bayern mit Fronleichnam (27.5.) → 18
+  const mai = monthTarget({ year: 2027, month: 5, weeklyHours: 38.5 });
+  assert.equal(mai.workdays, 19);
+  assert.equal(mai.hours, 146.3); // 19 × 7,7 h
+  assert.equal(monthTarget({ year: 2027, month: 5, state: 'BY', weeklyHours: 40 }).workdays, 18);
+  // Teilzeit an 3 Tagen (Mo–Mi), 24 h pro Woche: Februar 2027 hat je 4 Montage, Dienstage, Mittwoche → 12 Tage × 8 h
+  const feb = monthTarget({ year: 2027, month: 2, weeklyHours: 24, daysPerWeek: 3 });
+  assert.equal(feb.workdays, 12);
+  assert.equal(feb.hours, 96);
+  // 6-Tage-Woche zählt den Samstag mit: Februar 2027 = 24 Tage
+  assert.equal(monthTarget({ year: 2027, month: 2, weeklyHours: 48, daysPerWeek: 6 }).workdays, 24);
+  assert.equal(monthTarget({ year: 2027, month: 13, weeklyHours: 40 }), null);
+  assert.equal(monthTarget({ year: 2027, month: 2 }).hours, null);
 });

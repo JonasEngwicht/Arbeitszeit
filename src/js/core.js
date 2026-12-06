@@ -463,6 +463,43 @@ export function calcSurcharges(result, date, profile) {
 
 export const weeklyToMonthly = (weeklyMin) => Math.round(weeklyMin * LAW.weeksPerMonth);
 
+/* ---------- Wochenstunden ⇄ Monatsstunden (Monatsstunden-Rechner) ---------- */
+// Genauer Durchschnitt: 52 Wochen ÷ 12 Monate = 13 ÷ 3 Wochen pro Monat (4,333…).
+const r2 = (v) => Math.round(v * 100 + 1e-9) / 100;
+export const weeklyToMonthlyHours = (weeklyHours) => (weeklyHours > 0 ? r2((weeklyHours * 13) / 3) : null);
+export const monthlyToWeeklyHours = (monthlyHours) => (monthlyHours > 0 ? r2((monthlyHours * 3) / 13) : null);
+// Alle Kennzahlen zu einer Wochenarbeitszeit; daysPerWeek = Arbeitstage pro Woche (1–7)
+export function monthHoursInfo(weeklyHours, daysPerWeek = 5) {
+  if (!(weeklyHours > 0) || weeklyHours > 168 || !(daysPerWeek >= 1 && daysPerWeek <= 7)) return null;
+  const monthly = weeklyToMonthlyHours(weeklyHours);
+  return {
+    monthly, // Stunden, auf 2 Nachkommastellen
+    monthlyMinutes: Math.round((weeklyHours * 60 * 13) / 3),
+    yearly: r2(weeklyHours * 52),
+    daily: r2(weeklyHours / daysPerWeek),
+    factor433: r2(weeklyHours * 4.33),
+    factor435: r2(weeklyHours * 4.35),
+  };
+}
+// Soll-Stunden eines Kalendermonats: Arbeitstage (Montag bis zum daysPerWeek-ten Wochentag) ohne Feiertage
+export function monthTarget({ year, month, state = '', weeklyHours, daysPerWeek = 5 } = {}) {
+  if (!(month >= 1 && month <= 12) || !(year >= 1970) || !(daysPerWeek >= 1 && daysPerWeek <= 7)) return null;
+  const hol = holidays(year, state);
+  let workdays = 0;
+  let weekdays = 0;
+  const free = [];
+  for (let d = 1; d <= daysInMonth(year, month); d++) {
+    const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const wd = (parseIso(iso).getDay() + 6) % 7; // Montag = 0
+    if (wd >= daysPerWeek) continue;
+    weekdays++;
+    if (hol[iso]) free.push({ iso, name: hol[iso] });
+    else workdays++;
+  }
+  const hours = weeklyHours > 0 ? r2((workdays * weeklyHours) / daysPerWeek) : null;
+  return { workdays, weekdays, holidays: free, hours, minutes: hours === null ? null : Math.round(hours * 60) };
+}
+
 export const DAY_TYPES = {
   work: 'Arbeit', urlaub: 'Urlaub', krank: 'Krank', feiertag: 'Feiertag', ausgleich: 'Überstundenabbau',
 };
