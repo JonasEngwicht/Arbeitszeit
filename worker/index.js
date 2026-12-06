@@ -21,6 +21,10 @@ const ALIASES = {
   '/mindestlohn': '/mindestlohn-rechner',
   '/mindestlohnrechner': '/mindestlohn-rechner',
   '/mindestlohn-2027': '/mindestlohn-rechner',
+  '/minijob': '/minijob-rechner',
+  '/minijobrechner': '/minijob-rechner',
+  '/minijob-stunden': '/minijob-rechner',
+  '/minijob-2027': '/minijob-rechner',
   '/arbeitszeitrechner': '/',
   '/stundenrechner': '/',
 };

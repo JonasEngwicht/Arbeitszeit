@@ -387,3 +387,52 @@ test('Mindestlohn und Minijob-Grenze: Werte je Jahr und Kopplung über die Forme
   // höchstens mögliche Stunden zum Mindestlohn: 633 ÷ 14,60 = 43,35… → 43,3
   assert.equal(maxMinijobHours(14.6, '2027-07-01'), 43.3);
 });
+
+import { minijobInfo, minijobRvShare } from '../src/js/core.js';
+
+test('Minijob: Eigenanteil zur Rentenversicherung wie in den Beispielen von Minijob-Zentrale und Rentenversicherung', () => {
+  assert.equal(minijobRvShare(603), 21.71); // DRV: 603 € → 21,71 €
+  assert.equal(minijobRvShare(633), 22.79);
+  assert.equal(minijobRvShare(150), 10.05); // Minijob-Zentrale: 32,55 € − 22,50 €
+  assert.equal(minijobRvShare(25), 28.8); // Minijob-Zentrale: 32,55 € − 3,75 €
+  assert.equal(minijobRvShare(175), 6.3); // genau an der Mindestgrundlage: 3,6 %
+  assert.equal(minijobRvShare(0), null);
+});
+
+test('Minijob: Verdienst, Grenze und Auszahlung', () => {
+  // 10 Wochenstunden zum Mindestlohn 2027: 14,60 × 10 × 13 ÷ 3 = 632,67 € – knapp in der Grenze von 633 €
+  const a = minijobInfo({ rate: 14.6, hours: 10, iso: '2027-07-01' });
+  assert.equal(a.monthly, 632.67);
+  assert.equal(a.over, false);
+  assert.equal(a.room, 0.33);
+  assert.equal(a.limit, 633);
+  assert.equal(a.yearLimit, 7596);
+  assert.equal(a.maxHours, 43.3);
+  assert.equal(a.maxHoursWeek, 10); // 633 ÷ 14,60 × 3 ÷ 13 = 10,005 – die 10 Wochenstunden, auf denen die Grenze beruht
+  assert.equal(minijobInfo({ rate: 20, hours: 5, iso: '2027-07-01' }).maxHoursWeek, 7.3); // 31,65 h × 3 ÷ 13 = 7,30
+  assert.equal(a.rvShare, 22.78); // 117,68 € − 94,90 €
+  assert.equal(a.payout, 609.89);
+  // dieselben Stunden 2026: 602,33 € bei 603 € Grenze
+  const b = minijobInfo({ rate: 13.9, hours: 10, iso: '2026-07-01' });
+  assert.equal(b.monthly, 602.33);
+  assert.equal(b.over, false);
+  // Stunden pro Monat: 45 h × 14,60 € = 657 € → über der Grenze, kein Eigenanteil und keine Auszahlung berechnet
+  const c = minijobInfo({ rate: 14.6, hours: 45, per: 'month', iso: '2027-07-01' });
+  assert.equal(c.monthly, 657);
+  assert.equal(c.over, true);
+  assert.equal(c.room, -24);
+  assert.equal(c.payout, null);
+  // von der Rentenversicherungspflicht befreit: brutto = Auszahlung
+  const d = minijobInfo({ rate: 15, hours: 40, per: 'month', iso: '2027-07-01', rvExempt: true });
+  assert.equal(d.monthly, 600);
+  assert.equal(d.rvShare, 0);
+  assert.equal(d.payout, 600);
+  // unter 175 €: Mindestbeitrag
+  const e = minijobInfo({ rate: 15, hours: 10, per: 'month', iso: '2027-07-01' });
+  assert.equal(e.rvShare, 10.05);
+  assert.equal(e.rvMinBase, true);
+  assert.equal(e.payout, 139.95);
+  // unter Mindestlohn wird markiert, leere Eingaben geben null
+  assert.equal(minijobInfo({ rate: 12, hours: 5, iso: '2027-07-01' }).belowMinWage, true);
+  assert.equal(minijobInfo({ rate: 0, hours: 5, iso: '2027-07-01' }), null);
+});

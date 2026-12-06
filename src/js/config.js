@@ -15,6 +15,18 @@ export const LAW = {
     { from: '2026-01-01', value: 603 },
     { from: '2027-01-01', value: 633 },
   ],
+  // Rentenversicherung im gewerblichen Minijob (in % und €): voller Beitragssatz, Pauschalbeitrag des
+  // Arbeitgebers und Mindestbeitragsbemessungsgrundlage (§ 163 Abs. 8 SGB VI). Der Eigenanteil ist die Differenz.
+  minijobRv: { total: 18.6, employer: 15, minBase: 175 },
+  // Pauschale Abgaben gewerblicher Arbeitgeber an die Minijob-Zentrale je Kalenderjahr (in %).
+  // Nur Jahre eintragen, deren Sätze amtlich feststehen. Fehlt ein Jahr, nennt die Seite keine Sätze.
+  minijobEmployer: {
+    2026: { kv: 13, rv: 15, tax: 2, u1: 0.8, u2: 0.22, insolvency: 0.15 },
+  },
+  // Hinweis für Jahre, deren Arbeitgebersätze noch nicht feststehen (erscheint statt der Sätze)
+  minijobEmployerHint: {
+    2027: 'Für 2027 sind höhere Arbeitgeberabgaben angekündigt, unter anderem beim Pauschalbeitrag zur Krankenversicherung; die endgültigen Sätze standen bei Redaktionsschluss noch nicht fest.',
+  },
   // § 4 ArbZG – Pflichtpausen Erwachsene (Arbeitszeit in Minuten > over → Pause min)
   breaksAdult: [
     { over: 540, minutes: 45 },
