@@ -8,7 +8,7 @@ import {
   calcDay, formatHM, formatDecimal, formatEuro, weeklyToMonthly, toIso, parseIso, MONTHS,
   salaryToHourly, salaryInfo, wageInfo, minijobMaxHours, wageCents,
   monthHoursInfo, monthlyToWeeklyHours, monthTarget, hourlyToSalary, minWageAt, minijobAt,
-  minijobInfo, minijobRvShare, minijobMaxWeeklyHours,
+  minijobInfo, minijobRvShare, minijobMaxWeeklyHours, holidays, daysInMonth, WEEKDAYS_SHORT,
 } from '../src/js/core.js';
 import { LAW, STATES } from '../src/js/config.js';
 import { netSalary, grossForNet, TAX_YEARS, taxYears, taxYearFor, MIDIJOB_MAX } from '../src/js/netto.js';
@@ -19,6 +19,7 @@ import { faqIndustrie } from '../src/faq-industrie.mjs';
 import { faqMonat } from '../src/faq-monat.mjs';
 import { faqMindestlohn } from '../src/faq-mindestlohn.mjs';
 import { faqMinijob } from '../src/faq-minijob.mjs';
+import { faqVorlage } from '../src/faq-vorlage.mjs';
 import { MINDESTLOHN_HISTORY } from '../src/mindestlohn-data.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -86,6 +87,7 @@ const TOOLS = [
   { path: '/brutto-netto-rechner', label: 'Brutto-Netto-Rechner', desc: 'Nettogehalt aus Monatsgehalt oder Stundenlohn – mit Steuerklasse, Bundesland und allen Abzügen.', icon: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>') },
   { path: '/mindestlohn-rechner', label: 'Mindestlohn-Rechner', desc: 'Mindestlohn pro Monat brutto und netto, Gehalt prüfen und Stunden im Minijob berechnen.', icon: ic('<path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h8"/>') },
   { path: '/minijob-rechner', label: 'Minijob-Rechner', desc: 'Stunden, Verdienst und Auszahlung im Minijob berechnen – mit Minijob-Grenze und Rentenbeitrag.', icon: ic('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>') },
+  { path: '/stundenzettel-vorlage', label: 'Stundenzettel-Vorlage', desc: 'Leerer Stundenzettel für jeden Monat als PDF oder Excel – mit Feiertagen deines Bundeslands.', icon: ic('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>') },
   { path: '/industrieminuten-rechner', label: 'Industrieminuten-Rechner', desc: 'Stunden und Minuten in Industriezeit umrechnen und zurück – mit Formel und Tabelle.', icon: ic('<path d="M4 20V10l5 3V10l5 3V5h6v15z"/>') },
   { path: '/monatsstunden-rechner', label: 'Monatsstunden-Rechner', desc: 'Wochenstunden in Monatsstunden umrechnen und zurück – mit Tabelle und Soll-Stunden je Kalendermonat.', icon: ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>') },
 ];
@@ -932,6 +934,66 @@ const mjPage = fill(mjTpl, {
 });
 writeFileSync(join(out, 'minijob-rechner.html'), mjPage);
 
+/* ---------- Stundenzettel-Vorlage ---------- */
+const szMonth = Number(today.slice(5, 7));
+const szHol = holidays(year, '');
+let szRows = '';
+for (let d = 1; d <= daysInMonth(year, szMonth); d++) {
+  const iso = `${year}-${String(szMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const wd = parseIso(iso).getDay();
+  const off = wd === 0 || wd === 6 || szHol[iso];
+  szRows += `<tr${off ? ' class="off"' : ''}><td>${String(d).padStart(2, '0')}.${String(szMonth).padStart(2, '0')}.</td><td>${WEEKDAYS_SHORT[wd]}</td><td></td><td></td><td></td><td></td><td>${esc(szHol[iso] || '')}</td></tr>`;
+}
+const szTarget = monthTarget({ year, month: szMonth, state: '' });
+const szFree = szTarget.holidays.length;
+const szBreaks = [...LAW.breaksAdult].sort((a, b) => a.over - b.over);
+const szValues = { break1Min: String(szBreaks[0].minutes), break1H: hTrim(szBreaks[0].over / 60), break2Min: String(szBreaks[1].minutes), break2H: hTrim(szBreaks[1].over / 60) };
+const faqSz = faqVorlage(szValues);
+const szTitle = `Stundenzettel-Vorlage ${calYear}: PDF & Excel kostenlos`;
+const szDescription = 'Stundenzettel-Vorlage kostenlos als PDF und Excel: Monat und Bundesland wählen, Feiertage sind eingetragen. Zum Ausdrucken oder online ausfüllen.';
+checkMeta(szTitle, szDescription);
+const szJsonld = pageGraph({
+  path: '/stundenzettel-vorlage',
+  title: szTitle,
+  description: szDescription,
+  faq: faqSz,
+  crumb: 'Stundenzettel-Vorlage',
+  app: {
+    name: 'Stundenzettel-Vorlage',
+    description: szDescription,
+    applicationCategory: 'BusinessApplication',
+    featureList: 'Leerer Stundenzettel für jeden Monat als PDF, Excel-Vorlage mit Formeln, Jahresvorlage mit zwölf Blättern, Feiertage aller Bundesländer, Name und Arbeitgeber vorab eintragen',
+  },
+});
+const szTpl = readFileSync(src('stundenzettel-vorlage.html'), 'utf8');
+const szPage = fill(szTpl, {
+  URL: site.url,
+  ASSETS: assetsPath,
+  CSS: css,
+  HEAD_COMMON: headCommon,
+  HEADER: header('/stundenzettel-vorlage'),
+  FOOTER: footer('kostenlose Stundenzettel-Vorlage'),
+  TOC: tocFor(szTpl),
+  TOOL_CARDS: toolCards('/stundenzettel-vorlage'),
+  ABOUT: about('Wochentage und Feiertage der Vorlage werden für jeden Monat und jedes Bundesland berechnet; PDF und Excel-Datei entstehen direkt im Browser.'),
+  JSONLD: jsonldString(szJsonld),
+  TITLE: esc(szTitle),
+  DESCRIPTION: esc(szDescription),
+  STAND: site.stand,
+  FAQ_HTML: renderFaq(faqSz),
+  MONTH_OPTIONS: MONTHS.map((m, i) => `<option value="${i + 1}"${i + 1 === szMonth ? ' selected' : ''}>${m}</option>`).join(''),
+  YEAR_OPTIONS: [year - 1, year, year + 1].map((y) => `<option value="${y}"${y === year ? ' selected' : ''}>${y}</option>`).join(''),
+  STATE_OPTIONS: Object.entries(STATES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join(''),
+  INFO_LINE: `${MONTHS[szMonth - 1]} ${year}: ${szTarget.workdays} Arbeitstage (Mo–Fr)${szFree ? `, ${szFree} ${szFree === 1 ? 'Feiertag' : 'Feiertage'} an einem Werktag` : ''}.`,
+  PREVIEW_TITLE: `Stundenzettel ${MONTHS[szMonth - 1]} ${year}`,
+  PREVIEW_ROWS: szRows,
+  BREAK1_MIN: szValues.break1Min,
+  BREAK1_H: szValues.break1H,
+  BREAK2_MIN: szValues.break2Min,
+  BREAK2_H: szValues.break2H,
+});
+writeFileSync(join(out, 'stundenzettel-vorlage.html'), szPage);
+
 /* ---------- Unterseiten ---------- */
 function page({ title, description, body, robots = 'index,follow', path }) {
   return `<!doctype html>
@@ -1001,7 +1063,7 @@ ${TOOLS.map((t) => `<url><loc>${site.url}${t.path}</loc><lastmod>${lastmod}</las
 /* ---------- Service Worker (offline) ---------- */
 const precache = [...TOOLS.map((t) => t.path), ...jsFiles.map((f) => `${assetsPath}/${f}`), '/favicon.svg', '/icon-192.png', '/site.webmanifest'];
 writeFileSync(join(out, 'sw.js'), `// automatisch erzeugt von scripts/build.mjs
-const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).update(monPage).update(mlPage).update(mjPage).digest('hex').slice(0, 8)}';
+const CACHE = 'azr-${version}-${createHash('sha256').update(index).update(lohnPage).update(bnPage).update(indPage).update(monPage).update(mlPage).update(mjPage).update(szPage).digest('hex').slice(0, 8)}';
 const PRECACHE = ${JSON.stringify(precache)};
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
